@@ -16,8 +16,13 @@ CHUNK_SIZE = 300
 CHUNK_OVERLAP = 30
 SHORT_TAIL_TOL = 50
 
-QUESTION_RULES = "keep the answer under 50 words\nanswer only from the following chunks\ncite which chunks were used\ntell if the answer is missing\nchunks:\n"
-
+QUESTION_RULES_v0 = "keep the answer under 50 words\nanswer only from the following chunks\ncite which chunks were used\ntell if the answer is missing\nchunks:\n"
+QUESTION_RULES = (
+    "Answer the question using only the guide excerpts below, in under 50 words.\n"
+    "Only use excerpts about the city the question asks about.\n"
+    "If the excerpts don't contain the answer, reply exactly 'Not in the guide.' and nothing else.\n"
+    "Guide excerpts:\n"
+)
 # The judge is a different, bigger model than the generator: a 3B model grading its
 # own answers agreed with hand labels only 59% of the time (Stage 6 audit, 2026-11-12).
 #

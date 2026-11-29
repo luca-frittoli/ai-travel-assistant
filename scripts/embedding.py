@@ -6,7 +6,7 @@ from src.DenseRetriever import DenseRetriever
 guides_path = Path('guides')
 
 if __name__ == '__main__':
-    for method in ['hybrid', 'fixed']:
+    for method in ['sections_max_len', 'fixed']:
         all_chunks = []
         for city in CITIES:
             with open(guides_path / f'{city}_chunked_{method}.json', 'r', encoding='utf-8') as f:

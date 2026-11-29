@@ -7,7 +7,7 @@ from src.config import QUESTION_RULES as RULES
 data_path = 'data/sample_questions.json'
 out_path = Path('out')
 indexes_path = Path('indexes')
-method = 'hybrid'
+method = 'sections_max_len'
 
 if __name__ == '__main__':
     with open(data_path, 'rb') as f:

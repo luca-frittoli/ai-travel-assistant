@@ -72,5 +72,5 @@ if __name__ == '__main__':
 
         chunks = [chunk for chunk in final_chunks if "\n" in chunk["text"]]
 
-        with open(guides_path + city + '_chunked_hybrid.json', 'w', encoding='utf-8') as f:
+        with open(guides_path + city + '_chunked_sections_max_len.json', 'w', encoding='utf-8') as f:
             json.dump(chunks, f, ensure_ascii=False, indent=2)

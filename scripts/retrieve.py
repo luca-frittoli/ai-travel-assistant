@@ -12,7 +12,7 @@ if __name__ == '__main__':
     with open(data_path, 'r', encoding='utf-8') as f:
         questions = json.load(f)
 
-    for method in ['hybrid', 'fixed']:
+    for method in ['sections_max_len', 'fixed']:
         print(f"----------------------------\nMethod: {method}\n")
         retriever = DenseRetriever.load(indexes_path=str(indexes_path / method))
 

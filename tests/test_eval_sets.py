@@ -10,7 +10,7 @@ from src.evaluation import UNANSWERABLE
 
 ROOT = Path(__file__).parent.parent
 EVAL_FILES = sorted((ROOT / "data").glob("sample_questions*.json"))
-INDEX_CHUNKS = ROOT / "indexes" / "hybrid" / "chunks.json"
+INDEX_CHUNKS = ROOT / "indexes" / "sections_max_len" / "chunks.json"
 KEYS = {"question", "expected_answer", "city", "section"}
 
 
@@ -21,7 +21,7 @@ def load(path):
 @pytest.fixture(scope="module")
 def sections_by_city():
     if not INDEX_CHUNKS.exists():
-        pytest.skip("indexes/hybrid not built (run scripts.embedding)")
+        pytest.skip("indexes/sections_max_len not built (run scripts.embedding)")
     out = defaultdict(set)
     for c in load(INDEX_CHUNKS):
         out[c["city"]].update(c["sections"])

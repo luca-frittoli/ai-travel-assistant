@@ -9,7 +9,7 @@ class DenseRetriever:
             self,
             chunks: list[dict],
             model_name: str=DEFAULT_EMBEDDING,
-            indexes_path: str="indexes/hybrid"
+            indexes_path: str="indexes/sections_max_len"
     ):
         self.chunks = chunks
         self.embedding_model = TextEmbedding(model_name)
@@ -33,7 +33,7 @@ class DenseRetriever:
         self.embeddings = np.array(list(self.embedding_model.embed(self.text_chunks)))
 
     @classmethod
-    def load(cls, indexes_path: str="indexes/hybrid", model_name: str=DEFAULT_EMBEDDING):
+    def load(cls, indexes_path: str="indexes/sections_max_len", model_name: str=DEFAULT_EMBEDDING):
 
         chunk_file_name = Path(indexes_path) / "chunks.json"
         with open(chunk_file_name, 'r', encoding='utf-8') as f:
