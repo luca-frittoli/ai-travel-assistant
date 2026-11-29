@@ -5,6 +5,7 @@ Run (needs Ollama):
     python -m scripts.evaluate --limit 5             # quick run: first 5 questions of each file
     python -m scripts.evaluate --judge-only out/answers_*.json   # re-judge saved answers
     python -m scripts.evaluate --judge-model qwen2.5:14b        # try another judge
+    python -m scripts.evaluate --retrieval-only                 # hit rate only, no LLM calls
 
 Design notes:
 - Retrieve once per question and reuse the result: hit rate is measured on the
@@ -19,6 +20,11 @@ Design notes:
   the two numbers every Stage 7 change should move.
 - Unanswerable questions are reported separately: refusing well and answering
   well are different skills.
+- --retrieval-only skips generation and judging: it saves the retrieved chunks per
+  question (out/retrieved_<system>_<set>.json) and logs the hit rate with
+  "mode": "retrieval_only", so it's quick to iterate on retrieval alone.
+- --limit N adds "_limitN" to the output file names (answers_<system>_<set>_limit5.json),
+  so a quick run never overwrites the full set's files.
 """
 import argparse
 import json
@@ -29,7 +35,7 @@ from src.DenseRetriever import DenseRetriever
 from src.LLMCaller import LLMCaller
 from src.pipeline import RAGPipeline
 from src.config import DEFAULT_LLM, DEFAULT_EMBEDDING, JUDGE_LLM
-from src.evaluation import hit_rate, judge_agreement, judge_answers, summarize_verdicts
+from src.evaluation import hit_rate, is_hit, judge_agreement, judge_answers, summarize_verdicts
 
 DATA_FILES = [
     # "data/sample_questions.json", "data/sample_questions_claude.json",
@@ -44,20 +50,25 @@ K = 3                                # the same k the LLM actually sees
 
 
 # --------------------------------------------------------------------------- systems
-# Every system has the same shape: question dict -> (model_answer, retrieved or None)
+# Every system has the same shape: question dict -> (model_answer, retrieved or None, city_used)
 
 def answer_plain(caller: LLMCaller, question: dict) -> tuple[str, None, None]:
     # Stage 1 baseline, no retrieval (see scripts/plain_llm_test.py)
     return caller.ask_llm(question['question'], system="keep the answer under 50 words"), None, None
 
 
-def answer_rag(rag_pipeline: RAGPipeline, question: dict, use_city: bool=False, city_oracle: bool=False) -> tuple[str, list, str | None]:
-    city = None
-    if use_city and city_oracle:
-        city = question['city']
-
+def answer_rag(rag_pipeline: RAGPipeline, question: dict, city_oracle: bool = False) -> tuple[str, list, str | None]:
+    # city_oracle: filter on the labelled city. City detection is a pipeline setting.
+    city = question['city'] if city_oracle else None
     rag_response = rag_pipeline.answer(question=question['question'], city=city)
     return rag_response.answer, rag_response.retrieved, rag_response.city
+
+
+def retrieve_rag(rag_pipeline: RAGPipeline, question: dict, city_oracle: bool = False) -> tuple[None, list, str | None]:
+    # Same as answer_rag without the LLM call: model_answer is None.
+    city = question['city'] if city_oracle else None
+    city_used, retrieved = rag_pipeline.retrieve_chunks(question=question['question'], city=city)
+    return None, retrieved, city_used
 
 # --------------------------------------------------------------------------- helpers
 
@@ -69,6 +80,12 @@ def load_eval_set(files: list[str], limit: int | None = None) -> list[dict]:
     return questions
 
 
+def run_stem(name: str, limit: int | None = None) -> str:
+    """<system>_<set>, plus _limit<N> when only part of the set was used."""
+    stem = f"{name}_{EVAL_SET}"
+    return stem if limit is None else f"{stem}_limit{limit}"
+
+
 def judged_path(run: str, judge_model: str, out: Path = OUT) -> Path:
     """out/judged_<run>__<judge>.json, with the model tag made filename-safe (qwen2.5:14b -> qwen2.5-14b)."""
     judge_tag = judge_model.replace(":", "-").replace("/", "-")
@@ -77,7 +94,7 @@ def judged_path(run: str, judge_model: str, out: Path = OUT) -> Path:
 
 # --------------------------------------------------------------------------- pipeline steps
 
-def generate(system_fn, questions: list[dict]) -> tuple[list[dict], list | None]:
+def generate(system_fn, questions: list[dict], label: str = "answering") -> tuple[list[dict], list | None]:
     """Run a system over the questions.
 
     Returns (answers, retrieved): answers keep city/section so results can be
@@ -87,7 +104,7 @@ def generate(system_fn, questions: list[dict]) -> tuple[list[dict], list | None]
     retrieved = []
     n = len(questions)
     for i, question in enumerate(questions, start=1):
-        print(f"  answering {i}/{n}", end="\r", flush=True)
+        print(f"  {label} {i}/{n}", end="\r", flush=True)
         model_answer, retrieved_per_question, city_used = system_fn(question)
         answers.append({**question, "model_answer": model_answer, "city_used": city_used})
         retrieved.append(retrieved_per_question)
@@ -95,6 +112,36 @@ def generate(system_fn, questions: list[dict]) -> tuple[list[dict], list | None]
     if all(r is None for r in retrieved):
         retrieved = None
     return answers, retrieved
+
+
+def retrieval_records(questions: list[dict], answers: list[dict], retrieved: list) -> list[dict]:
+    """Per-question retrieval results to save: chunk ids, scores and whether it's a hit."""
+    return [
+        {
+            **{key: q[key] for key in ("question", "city", "section")},
+            "city_used": a["city_used"],
+            "hit": is_hit(q, r),  # None for unanswerable questions
+            "retrieved": [{"id": chunk["id"], "score": round(score, 4)} for score, chunk in r],
+        }
+        for q, a, r in zip(questions, answers, retrieved)
+    ]
+
+
+def evaluate_retrieval(name: str, questions: list[dict], answers: list[dict], retrieved: list,
+                       limit: int | None = None) -> dict:
+    save_json(retrieval_records(questions, answers, retrieved), OUT / f"retrieved_{run_stem(name, limit)}.json")
+    return {
+        "timestamp": datetime.now().isoformat(timespec="seconds"),
+        "name": name,
+        "mode": "retrieval_only",
+        "dataset": EVAL_SET,
+        "data_files": DATA_FILES,
+        "limit": limit,
+        "n_questions": len(questions),
+        "k": K,
+        "embedding": DEFAULT_EMBEDDING,
+        "hit_rate": hit_rate(questions, retrieved),
+    }
 
 
 def summarize_split(judged: list[dict]) -> dict:
@@ -111,18 +158,20 @@ def load_hand_labels() -> list[dict]:
 
 
 def evaluate_run(name: str, judge: LLMCaller,
-                 questions: list[dict], answers: list[dict], retrieved: list | None) -> dict:
+                 questions: list[dict], answers: list[dict], retrieved: list | None,
+                 limit: int | None = None) -> dict:
     hr = hit_rate(questions, retrieved) if retrieved is not None else None
 
     print("  judging...")
     judged = judge_answers(judge, answers)
-    save_json(judged, judged_path(f"{name}_{EVAL_SET}", judge.model_name))
+    save_json(judged, judged_path(run_stem(name, limit), judge.model_name))
 
     return {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "name": name,
         "dataset": EVAL_SET,
         "data_files": DATA_FILES,
+        "limit": limit,
         "n_questions": len(questions),
         "k": K if retrieved is not None else None,
         "llm": DEFAULT_LLM,
@@ -167,9 +216,12 @@ def log_result(record: dict) -> None:
     with RESULTS_LOG.open("a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
-    line = (f"{record['name']:<12} {record['dataset']:<28} "
-            f"hit_rate={fmt(record['hit_rate'])}  accuracy={fmt(record['accuracy'])}  "
-            f"score={fmt(record['score'])}  errors={record['error']}/{record['n']}")
+    line = f"{record['name']:<12} {record['dataset']:<28} hit_rate={fmt(record['hit_rate'])}"
+    if record.get("mode") == "retrieval_only":
+        print(line + "  (retrieval only)")
+        return
+    line += (f"  accuracy={fmt(record['accuracy'])}  "
+             f"score={fmt(record['score'])}  errors={record['error']}/{record['n']}")
     agreement = record.get("judge_agreement") or {}
     if agreement.get("n"):
         line += f"  judge_agreement={agreement['agree']}/{agreement['n']}"
@@ -184,6 +236,7 @@ def log_result(record: dict) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Stage 6 evaluation: hit rate + LLM-as-judge.")
     parser.add_argument("--limit", type=int, help="only use the first N questions of each file")
+    parser.add_argument("--retrieval-only", action="store_true", help="only evaluate the retrieval of chunks")
     parser.add_argument("--judge-only", type=Path, nargs="+", metavar="ANSWERS_JSON",
                         help="re-judge saved answers files instead of generating")
     parser.add_argument("--judge-model", default=JUDGE_LLM, help=f"Ollama model for the judge (default {JUDGE_LLM})")
@@ -198,24 +251,31 @@ def main() -> None:
             log_result(judge_only(path, judge))
         return
 
-    hybrid = DenseRetriever.load(indexes_path=str(INDEXES / "hybrid"))
+    # "sections_max_len" chunking: one chunk per guide section, long sections split
+    # to at most CHUNK_SIZE words (see scripts/chunk_guides.py).
+    sections_max_len = DenseRetriever.load(indexes_path=str(INDEXES / "sections_max_len"))
     # fixed = DenseRetriever.load(indexes_path=str(INDEXES / "fixed"))
-    hybrid_pipeline = RAGPipeline(retriever=hybrid, caller=caller, k=K)
-    hybrid_pipeline_detect_city = RAGPipeline(retriever=hybrid, caller=caller, k=K, detect_city_flag=True)
-    runs = {
-        # "plain": lambda q: answer_plain(caller, q),
-        "rag_hybrid": lambda q: answer_rag(hybrid_pipeline, question=q, use_city=False),
-        # "rag_fixed": lambda q: answer_rag(caller, fixed, q),
-        "rag_hybrid_city_oracle": lambda q: answer_rag(hybrid_pipeline, question=q, use_city=True, city_oracle=True),
-        "rag_hybrid_city_detect": lambda q: answer_rag(hybrid_pipeline_detect_city, question=q, use_city=True),
+    pipeline = RAGPipeline(retriever=sections_max_len, caller=caller, k=K)
+    pipeline_detect_city = RAGPipeline(retriever=sections_max_len, caller=caller, k=K, detect_city_flag=True)
+
+    # name -> (pipeline, city_oracle)
+    systems = {
+        "rag_sections_max_len": (pipeline, False),
+        "rag_sections_max_len_city_oracle": (pipeline, True),
+        "rag_sections_max_len_city_detect": (pipeline_detect_city, False),
     }
+    system_step = retrieve_rag if args.retrieval_only else answer_rag
 
     questions = load_eval_set(DATA_FILES, args.limit)
-    for name, system_fn in runs.items():
-        print(f"{name} on {EVAL_SET} ({len(questions)} questions)")
-        answers, retrieved = generate(system_fn, questions)
-        save_json(answers, OUT / f"answers_{name}_{EVAL_SET}.json")
-        log_result(evaluate_run(name, judge, questions, answers, retrieved))
+    for name, (rag_pipeline, city_oracle) in systems.items():
+        system_fn = lambda q, p=rag_pipeline, o=city_oracle: system_step(p, question=q, city_oracle=o)
+        print(f"{name} on {EVAL_SET} ({len(questions)} questions)" + (" -- retrieval only" if args.retrieval_only else ""))
+        answers, retrieved = generate(system_fn, questions, label="retrieving" if args.retrieval_only else "answering")
+        if args.retrieval_only:
+            log_result(evaluate_retrieval(name, questions, answers, retrieved, args.limit))
+        else:
+            save_json(answers, OUT / f"answers_{run_stem(name, args.limit)}.json")
+            log_result(evaluate_run(name, judge, questions, answers, retrieved, args.limit))
 
 
 if __name__ == "__main__":

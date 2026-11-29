@@ -20,9 +20,7 @@ class RAGPipeline:
         self.detect_city_flag = detect_city_flag
 
     def answer(self, question: str, city: str | None = None) -> RAGResult:
-        if city is None and self.detect_city_flag:
-            city = detect_city(question)   # returns None if no single match
-        retrieved = self.retriever.search(question, k=self.k, city=city)
+        city, retrieved = self.retrieve_chunks(city, question)
         question_rules = QUESTION_RULES
         for _, chunk in retrieved:
             question_rules += f"{chunk['id']}: {chunk['text']}\n"
@@ -33,3 +31,9 @@ class RAGPipeline:
             retrieved=retrieved,
             city=city
         )
+
+    def retrieve_chunks(self, city, question):
+        if city is None and self.detect_city_flag:
+            city = detect_city(question)  # returns None if no single match
+        retrieved = self.retriever.search(question, k=self.k, city=city)
+        return city, retrieved
