@@ -89,7 +89,7 @@ class TestRetrieverConfig:
     def test_bm25_logs_its_settings_and_no_embedding(self):
         config = retriever_config("bm25", BM25Retriever(self.CHUNKS))
         assert config["embedding"] is None
-        assert config["bm25"] == {"k1": 1.5, "b": 0.75, "epsilon": 0.25}
+        assert config["bm25"] == {"k1": 1.5, "b": 0.75, "epsilon": 0.25, "query_stopwords": []}
 
     def test_hybrid_logs_both_and_the_fusion_settings(self):
         hybrid = HybridRetriever(dense=object(), bm25=BM25Retriever(self.CHUNKS), n_candidates=15)
@@ -98,3 +98,10 @@ class TestRetrieverConfig:
         assert config["bm25"]["epsilon"] == 0.25
         assert config["n_candidates"] == 15
         assert config["k_rrf"] == 60
+
+    def test_logs_tuning_settings(self):
+        bm25 = BM25Retriever(self.CHUNKS, epsilon=0, query_stopwords=frozenset({"how", "what"}))
+        config = retriever_config("hybrid", HybridRetriever(object(), bm25, k_rrf=10, bm25_weight=1.5))
+        assert config["bm25"]["epsilon"] == 0
+        assert config["bm25"]["query_stopwords"] == ["how", "what"]
+        assert (config["k_rrf"], config["bm25_weight"]) == (10, 1.5)

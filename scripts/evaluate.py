@@ -8,6 +8,7 @@ Run (needs Ollama):
     python -m scripts.evaluate --retrieval-only                 # hit@3 / hit@10 only, no LLM calls
     python -m scripts.evaluate --eval-set exact --retrieval-only  # another question set (see EVAL_SETS)
     python -m scripts.evaluate --systems hybrid hybrid_city_detect  # only some systems (see SYSTEM_NAMES)
+    python -m scripts.evaluate --retrieval-only --k-rrf 10 --tag krrf10  # a tuning experiment
 
 Design notes:
 - Retrieve once per question and reuse the result: hit rate is measured on the
@@ -33,6 +34,9 @@ Design notes:
   told apart. Runs before Stage 7 hybrid search were named rag_sections_max_len*
   (= dense) or rag_hybrid* (= dense, before the chunking rename).
 - A full run (LLM + judge) takes ~20 min per system: pick a few with --systems.
+- Tuning options (--k-rrf, --bm25-weight, --bm25-epsilon, --drop-question-words) are
+  logged with each record. --tag adds a suffix to the system names (hybrid_krrf10),
+  so an experiment's per-question files don't overwrite the baseline's.
 - --limit N adds "_limitN" to the output file names (answers_<system>_<set>_limit5.json),
   so a quick run never overwrites the full set's files.
 """
@@ -42,7 +46,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from src.BM25Retriever import BM25Retriever
+from src.BM25Retriever import QUESTION_WORDS, BM25Retriever
 from src.DenseRetriever import DenseRetriever
 from src.HybridRetriever import HybridRetriever
 from src.LLMCaller import LLMCaller
@@ -145,11 +149,12 @@ def retriever_config(kind: str, retriever) -> dict:
     bm25 = {"bm25": retriever, "hybrid": getattr(retriever, "bm25", None)}.get(kind)
     if bm25 is not None:
         okapi = bm25.bm25
-        config["bm25"] = {"k1": okapi.k1, "b": okapi.b, "epsilon": okapi.epsilon}
+        config["bm25"] = {"k1": okapi.k1, "b": okapi.b, "epsilon": okapi.epsilon,
+                          "query_stopwords": sorted(getattr(bm25, "query_stopwords", ()))}
     if kind == "hybrid":
         config["n_candidates"] = retriever.n_candidates
-        # rrf_fuse's default unless HybridRetriever gets its own k_rrf setting
         config["k_rrf"] = getattr(retriever, "k_rrf", inspect.signature(rrf_fuse).parameters["k_rrf"].default)
+        config["bm25_weight"] = getattr(retriever, "bm25_weight", 1.0)
     return config
 
 
@@ -305,6 +310,12 @@ def main() -> None:
     parser.add_argument("--systems", nargs="+", choices=SYSTEM_NAMES, default=SYSTEM_NAMES, metavar="SYSTEM",
                         help=f"systems to run (default: all): {', '.join(SYSTEM_NAMES)}")
     parser.add_argument("--retrieval-only", action="store_true", help="only evaluate the retrieval of chunks")
+    tuning = parser.add_argument_group("tuning (logged with each record)")
+    tuning.add_argument("--k-rrf", type=int, default=60, help="hybrid: RRF constant (default 60)")
+    tuning.add_argument("--bm25-weight", type=float, default=1.0, help="hybrid: BM25's RRF weight, dense is 1.0")
+    tuning.add_argument("--bm25-epsilon", type=float, default=0.25, help="BM25 IDF floor (default 0.25)")
+    tuning.add_argument("--drop-question-words", action="store_true", help="BM25: drop QUESTION_WORDS from queries")
+    tuning.add_argument("--tag", help="suffix for system names and files, e.g. krrf10")
     parser.add_argument("--judge-only", type=Path, nargs="+", metavar="ANSWERS_JSON",
                         help="re-judge saved answers files instead of generating")
     parser.add_argument("--judge-model", default=JUDGE_LLM, help=f"Ollama model for the judge (default {JUDGE_LLM})")
@@ -323,8 +334,10 @@ def main() -> None:
 
     # All three retrievers search the same chunks.
     dense = DenseRetriever.load(indexes_path=str(INDEXES / CHUNKING))
-    bm25 = BM25Retriever.load(indexes_path=str(INDEXES / CHUNKING))
-    retrievers = {"dense": dense, "bm25": bm25, "hybrid": HybridRetriever(dense, bm25)}
+    bm25 = BM25Retriever.load(indexes_path=str(INDEXES / CHUNKING), epsilon=args.bm25_epsilon,
+                              query_stopwords=QUESTION_WORDS if args.drop_question_words else frozenset())
+    hybrid = HybridRetriever(dense, bm25, k_rrf=args.k_rrf, bm25_weight=args.bm25_weight)
+    retrievers = {"dense": dense, "bm25": bm25, "hybrid": hybrid}
 
     k = max(HIT_AT) if args.retrieval_only else K   # retrieval-only fetches more to measure hit@10
     # name -> (pipeline, city_oracle, retriever kind)
@@ -341,6 +354,8 @@ def main() -> None:
     questions = load_eval_set(DATA_FILES, args.limit)
     for name, (rag_pipeline, city_oracle, kind) in systems.items():
         config = retriever_config(kind, retrievers[kind])
+        if args.tag:
+            name = f"{name}_{args.tag}"
         system_fn = lambda q, p=rag_pipeline, o=city_oracle: system_step(p, question=q, city_oracle=o)
         print(f"{name} on {EVAL_SET} ({len(questions)} questions)" + (" -- retrieval only" if args.retrieval_only else ""))
         answers, retrieved = generate(system_fn, questions, label="retrieving" if args.retrieval_only else "answering")

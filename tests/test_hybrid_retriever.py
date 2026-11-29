@@ -133,3 +133,20 @@ class TestInPipeline:
         city, retrieved = pipeline.retrieve_chunks(city="Lisbon", question="metro")
         assert city == "Lisbon"
         assert ids(retrieved) == ["Lisbon-001", "Munich-001"]
+
+
+class TestFusionSettings:
+    def test_defaults(self):
+        hybrid = HybridRetriever(StubRetriever(A), StubRetriever(A))
+        assert (hybrid.k_rrf, hybrid.bm25_weight) == (60, 1.0)
+
+    def test_k_rrf_is_used(self):
+        score, _ = HybridRetriever(StubRetriever(A), StubRetriever(), k_rrf=10).search("q", k=1)[0]
+        assert score == pytest.approx(1 / 11)
+
+    def test_bm25_weight_can_win_a_disagreement(self):
+        # A is dense's 1st, E is BM25's 1st: equal weights -> dense wins the tie,
+        # a heavier BM25 -> E wins.
+        dense, bm25 = StubRetriever(A), StubRetriever(E)
+        assert ids(HybridRetriever(dense, bm25).search("q", k=1)) == ["Lisbon-001"]
+        assert ids(HybridRetriever(dense, bm25, bm25_weight=1.5).search("q", k=1)) == ["Zurich-001"]

@@ -118,3 +118,21 @@ class TestTiesAndEdgeCases:
 
     def test_scores_are_floats(self):
         assert all(isinstance(s, float) for s, _ in rrf_fuse([ranking(A, B), ranking(C)]))
+
+
+class TestWeights:
+    def test_weight_scales_a_rankings_contribution(self):
+        fused = dict((c["id"], s) for s, c in rrf_fuse([ranking(A), ranking(C)], weights=[1.0, 2.0]))
+        assert fused["Lisbon-001"] == pytest.approx(1 / 61)
+        assert fused["Munich-001"] == pytest.approx(2 / 61)
+
+    def test_heavier_ranking_wins_a_disagreement(self):
+        assert ids(rrf_fuse([ranking(A), ranking(C)], weights=[1.0, 1.5]))[0] == "Munich-001"
+
+    def test_default_is_equal_weights(self):
+        rankings = [ranking(A, B), ranking(C, A)]
+        assert rrf_fuse(rankings) == rrf_fuse(rankings, weights=[1.0, 1.0])
+
+    def test_one_weight_per_ranking(self):
+        with pytest.raises(ValueError):
+            rrf_fuse([ranking(A), ranking(C)], weights=[1.0])

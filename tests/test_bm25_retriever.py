@@ -12,7 +12,8 @@ import json
 
 import pytest
 
-from src.BM25Retriever import BM25Retriever
+from src.BM25Retriever import QUESTION_WORDS, BM25Retriever
+from src.utils import tokenize
 
 
 def make_chunk(chunk_id: str, section: str, body: str) -> dict:
@@ -118,3 +119,38 @@ class TestLoad:
         (index / "chunks.json").write_text(json.dumps(CORPUS, ensure_ascii=False), encoding="utf-8")
         loaded = BM25Retriever.load(str(index))
         assert ids(loaded.search("A3247", k=1)) == ["Bilbao-005"]
+
+
+class TestOptions:
+    def test_default_epsilon_is_rank_bm25s(self, bm25):
+        assert bm25.bm25.epsilon == 0.25
+
+    def test_epsilon_zero_removes_the_floor(self):
+        # "the" is in more than half the chunks: floored IDF by default, 0 with epsilon=0.
+        assert BM25Retriever(CORPUS).bm25.idf["the"] > 0
+        assert BM25Retriever(CORPUS, epsilon=0).bm25.idf["the"] == 0
+
+    def test_query_stopwords_are_dropped_from_queries(self):
+        plain = BM25Retriever(CORPUS)
+        no_the = BM25Retriever(CORPUS, query_stopwords=frozenset({"the"}))
+        # Only "the" matches Munich-024: it scores without the stopword, not with it.
+        assert "Munich-024" in ids(plain.search("the", k=9))
+        assert no_the.search("the", k=9) == []
+
+    def test_query_stopwords_dont_change_chunk_scores(self):
+        # Chunks are indexed in full: dropping "the" from queries keeps A3247's score.
+        plain = BM25Retriever(CORPUS).search("A3247", k=1)
+        no_the = BM25Retriever(CORPUS, query_stopwords=frozenset({"the"})).search("A3247", k=1)
+        assert plain == no_the
+
+    def test_load_passes_options(self, tmp_path):
+        index = tmp_path / "idx"
+        index.mkdir()
+        (index / "chunks.json").write_text(json.dumps(CORPUS, ensure_ascii=False), encoding="utf-8")
+        loaded = BM25Retriever.load(str(index), epsilon=0, query_stopwords=frozenset({"the"}))
+        assert loaded.bm25.epsilon == 0
+        assert loaded.query_stopwords == {"the"}
+
+    def test_question_words_are_tokens(self):
+        # They're compared with tokenize() output, so they must be casefolded tokens.
+        assert all(tokenize(w) == [w] for w in QUESTION_WORDS)
