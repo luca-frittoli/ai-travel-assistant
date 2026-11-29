@@ -1,4 +1,5 @@
 import re
+import unicodedata
 
 from src.config import CHUNK_SIZE, CHUNK_OVERLAP, SHORT_TAIL_TOL
 from src.static.city_aliases import CITY_ALTERNATIVE_NAMES
@@ -42,3 +43,12 @@ def detect_city(text: str) -> str | None:
     """The city to filter on: only if exactly one city is mentioned, else None."""
     cities = find_cities(text)
     return cities[0] if len(cities) == 1 else None
+
+
+def tokenize(text: str) -> list[str]:
+    """Casefold, strip accents, split on non-letters/digits. Used for both BM25 chunks and queries."""
+    text = text.casefold()
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+
+    return re.findall(r"[^\W_]+", text)
