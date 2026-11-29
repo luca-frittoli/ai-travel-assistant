@@ -4,3 +4,4 @@ venv/
 .idea/
 indexes/
 __pycache__/
+plans/

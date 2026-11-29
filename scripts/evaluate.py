@@ -5,7 +5,8 @@ Run (needs Ollama):
     python -m scripts.evaluate --limit 5             # quick run: first 5 questions of each file
     python -m scripts.evaluate --judge-only out/answers_*.json   # re-judge saved answers
     python -m scripts.evaluate --judge-model qwen2.5:14b        # try another judge
-    python -m scripts.evaluate --retrieval-only                 # hit rate only, no LLM calls
+    python -m scripts.evaluate --retrieval-only                 # hit@3 / hit@10 only, no LLM calls
+    python -m scripts.evaluate --eval-set exact --retrieval-only  # another question set (see EVAL_SETS)
 
 Design notes:
 - Retrieve once per question and reuse the result: hit rate is measured on the
@@ -20,9 +21,11 @@ Design notes:
   the two numbers every Stage 7 change should move.
 - Unanswerable questions are reported separately: refusing well and answering
   well are different skills.
-- --retrieval-only skips generation and judging: it saves the retrieved chunks per
-  question (out/retrieved_<system>_<set>.json) and logs the hit rate with
-  "mode": "retrieval_only", so it's quick to iterate on retrieval alone.
+- --retrieval-only skips generation and judging: it retrieves the top max(HIT_AT)
+  chunks, saves them per question (out/retrieved_<system>_<set>.json) and logs hit@3
+  and hit@10, overall and per question category, with "mode": "retrieval_only".
+  hit@10 shows whether the right chunk is close behind the top 3 (fusion and
+  reranking can only promote chunks that are already in the candidates).
 - --limit N adds "_limitN" to the output file names (answers_<system>_<set>_limit5.json),
   so a quick run never overwrites the full set's files.
 """
@@ -37,16 +40,20 @@ from src.pipeline import RAGPipeline
 from src.config import DEFAULT_LLM, DEFAULT_EMBEDDING, JUDGE_LLM
 from src.evaluation import hit_rate, is_hit, judge_agreement, judge_answers, summarize_verdicts
 
-DATA_FILES = [
-    # "data/sample_questions.json", "data/sample_questions_claude.json",
-    "data/hard_questions.json"
-]
-EVAL_SET = "hard"                    # name of the merged set in file names and results
+# name -> question files merged into one set (pick one with --eval-set)
+EVAL_SETS = {
+    "hard": ["data/hard_questions.json"],
+    "exact": ["data/exact_name_questions.json"],   # rare names/codes: where keyword search should help
+    "eval": ["data/sample_questions.json", "data/sample_questions_claude.json"],
+}
+EVAL_SET = "hard"                    # name of the set in file names and results (set by --eval-set)
+DATA_FILES = EVAL_SETS[EVAL_SET]
 OUT = Path("out")
 INDEXES = Path("indexes")
 RESULTS_LOG = OUT / "hard_results.jsonl"  # one line per run -> your tracked numbers
 HAND_LABELS = Path("data/hand_labels.json")  # hand-graded verdicts -> judge agreement
 K = 3                                # the same k the LLM actually sees
+HIT_AT = (3, 10)                     # retrieval-only reports hit rate at each of these k
 
 
 # --------------------------------------------------------------------------- systems
@@ -115,16 +122,33 @@ def generate(system_fn, questions: list[dict], label: str = "answering") -> tupl
 
 
 def retrieval_records(questions: list[dict], answers: list[dict], retrieved: list) -> list[dict]:
-    """Per-question retrieval results to save: chunk ids, scores and whether it's a hit."""
+    """Per-question retrieval results to save: chunk ids, scores and whether it's a hit at each k."""
     return [
         {
-            **{key: q[key] for key in ("question", "city", "section")},
+            **{key: q[key] for key in ("question", "city", "section", "category") if key in q},
             "city_used": a["city_used"],
-            "hit": is_hit(q, r),  # None for unanswerable questions
+            "hit": {str(k): is_hit(q, r[:k]) for k in HIT_AT},  # None for unanswerable questions
             "retrieved": [{"id": chunk["id"], "score": round(score, 4)} for score, chunk in r],
         }
         for q, a, r in zip(questions, answers, retrieved)
     ]
+
+
+def hit_rates_at(questions: list[dict], retrieved: list) -> dict:
+    """{"3": hit@3, "10": hit@10}; retrieved must hold at least max(HIT_AT) chunks per question."""
+    return {str(k): hit_rate(questions, [r[:k] for r in retrieved]) for k in HIT_AT}
+
+
+def hit_rates_by_category(questions: list[dict], retrieved: list) -> dict:
+    """Same as hit_rates_at, per question["category"] (only answerable questions count)."""
+    by_category = {}
+    for category in sorted({q["category"] for q in questions if "category" in q}):
+        pairs = [(q, r) for q, r in zip(questions, retrieved)
+                 if q.get("category") == category and q["section"] is not None]
+        if pairs:
+            qs, rs = zip(*pairs)
+            by_category[category] = {"n": len(qs), **hit_rates_at(list(qs), list(rs))}
+    return by_category
 
 
 def evaluate_retrieval(name: str, questions: list[dict], answers: list[dict], retrieved: list,
@@ -138,9 +162,11 @@ def evaluate_retrieval(name: str, questions: list[dict], answers: list[dict], re
         "data_files": DATA_FILES,
         "limit": limit,
         "n_questions": len(questions),
-        "k": K,
+        "k": max(HIT_AT),
         "embedding": DEFAULT_EMBEDDING,
-        "hit_rate": hit_rate(questions, retrieved),
+        "hit_rate": hit_rate(questions, [r[:K] for r in retrieved]),  # hit@K, comparable with full runs
+        "hit_at": hit_rates_at(questions, retrieved),
+        "by_category": hit_rates_by_category(questions, retrieved),
     }
 
 
@@ -218,7 +244,11 @@ def log_result(record: dict) -> None:
 
     line = f"{record['name']:<12} {record['dataset']:<28} hit_rate={fmt(record['hit_rate'])}"
     if record.get("mode") == "retrieval_only":
-        print(line + "  (retrieval only)")
+        hits = "  ".join(f"hit@{k}={fmt(v)}" for k, v in record["hit_at"].items())
+        print(f"{record['name']:<36} {record['dataset']:<8} {hits}  (retrieval only)")
+        for category, c in record["by_category"].items():
+            hits = "  ".join(f"hit@{k}={fmt(c[k])}" for k in record["hit_at"])
+            print(f"    {category:<14} n={c['n']:<3} {hits}")
         return
     line += (f"  accuracy={fmt(record['accuracy'])}  "
              f"score={fmt(record['score'])}  errors={record['error']}/{record['n']}")
@@ -234,13 +264,19 @@ def log_result(record: dict) -> None:
 # --------------------------------------------------------------------------- main
 
 def main() -> None:
+    # --eval-set overrides these module constants: they go into file names and log records.
+    global EVAL_SET, DATA_FILES
     parser = argparse.ArgumentParser(description="Stage 6 evaluation: hit rate + LLM-as-judge.")
+    parser.add_argument("--eval-set", choices=EVAL_SETS, default=EVAL_SET,
+                        help=f"question set to use (default {EVAL_SET})")
     parser.add_argument("--limit", type=int, help="only use the first N questions of each file")
     parser.add_argument("--retrieval-only", action="store_true", help="only evaluate the retrieval of chunks")
     parser.add_argument("--judge-only", type=Path, nargs="+", metavar="ANSWERS_JSON",
                         help="re-judge saved answers files instead of generating")
     parser.add_argument("--judge-model", default=JUDGE_LLM, help=f"Ollama model for the judge (default {JUDGE_LLM})")
     args = parser.parse_args()
+
+    EVAL_SET, DATA_FILES = args.eval_set, EVAL_SETS[args.eval_set]
 
     OUT.mkdir(exist_ok=True)
     caller = LLMCaller()                 # generates the answers
@@ -255,8 +291,9 @@ def main() -> None:
     # to at most CHUNK_SIZE words (see scripts/chunk_guides.py).
     sections_max_len = DenseRetriever.load(indexes_path=str(INDEXES / "sections_max_len"))
     # fixed = DenseRetriever.load(indexes_path=str(INDEXES / "fixed"))
-    pipeline = RAGPipeline(retriever=sections_max_len, caller=caller, k=K)
-    pipeline_detect_city = RAGPipeline(retriever=sections_max_len, caller=caller, k=K, detect_city_flag=True)
+    k = max(HIT_AT) if args.retrieval_only else K   # retrieval-only fetches more to measure hit@10
+    pipeline = RAGPipeline(retriever=sections_max_len, caller=caller, k=k)
+    pipeline_detect_city = RAGPipeline(retriever=sections_max_len, caller=caller, k=k, detect_city_flag=True)
 
     # name -> (pipeline, city_oracle)
     systems = {

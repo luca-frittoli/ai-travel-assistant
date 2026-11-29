@@ -1,7 +1,7 @@
 """Tests for the pure helpers in scripts/evaluate.py (no Ollama, no indexes needed)."""
 import json
 
-from scripts.evaluate import EVAL_SET, judged_path, load_eval_set, run_stem
+from scripts.evaluate import EVAL_SET, hit_rates_at, hit_rates_by_category, judged_path, load_eval_set, run_stem
 
 
 def write(tmp_path, name, questions):
@@ -39,3 +39,27 @@ class TestRunStem:
     def test_limit_is_in_the_name(self):
         # a --limit run must not overwrite the full run's files
         assert run_stem("rag_x", limit=5) == f"rag_x_{EVAL_SET}_limit5"
+
+
+class TestHitRatesByCategory:
+    @staticmethod
+    def chunk(city, section):
+        return (0.5, {"id": f"{city}-x", "city": city, "sections": [section]})
+
+    def test_hit_at_k_uses_only_the_top_k(self):
+        q = {"city": "Lisbon", "section": "Eat"}
+        miss, hit = self.chunk("Lisbon", "See"), self.chunk("Lisbon", "Eat")
+        retrieved = [[miss, miss, miss, hit]]   # right chunk at rank 4
+        assert hit_rates_at([q], retrieved) == {"3": 0.0, "10": 1.0}
+
+    def test_groups_by_category_and_skips_unanswerable(self):
+        questions = [
+            {"city": "Lisbon", "section": "Eat", "category": "alias"},
+            {"city": "Lisbon", "section": None, "category": "alias"},       # unanswerable: not counted
+            {"city": "Milan", "section": "See", "category": "no_city"},
+        ]
+        retrieved = [[self.chunk("Lisbon", "Eat")], [], [self.chunk("Lisbon", "Eat")]]
+        assert hit_rates_by_category(questions, retrieved) == {
+            "alias": {"n": 1, "3": 1.0, "10": 1.0},
+            "no_city": {"n": 1, "3": 0.0, "10": 0.0},
+        }
