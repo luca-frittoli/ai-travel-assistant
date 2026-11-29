@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 
-from src import DenseRetriever, LLMCaller
+from src.LLMCaller import LLMCaller
 from src.config import QUESTION_RULES
+from src.retriever import Retriever
 from src.utils import detect_city
 
 
@@ -12,7 +13,7 @@ class RAGResult:
     city: str | None          # the city actually used to filter, if any
 
 class RAGPipeline:
-    def __init__(self, retriever: DenseRetriever, caller: LLMCaller,
+    def __init__(self, retriever: Retriever, caller: LLMCaller,
                  k: int = 3, detect_city_flag: bool = False):
         self.retriever = retriever
         self.caller = caller

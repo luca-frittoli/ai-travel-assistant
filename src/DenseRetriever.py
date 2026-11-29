@@ -4,7 +4,10 @@ from pathlib import Path
 from src.config import DEFAULT_EMBEDDING
 from fastembed import TextEmbedding
 
-class DenseRetriever:
+from src.retriever import Retriever
+
+
+class DenseRetriever(Retriever):
     def __init__(
             self,
             chunks: list[dict],

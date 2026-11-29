@@ -4,10 +4,11 @@ from pathlib import Path
 import numpy as np
 from rank_bm25 import BM25Okapi
 
+from src.retriever import Retriever
 from src.utils import tokenize
 
 
-class BM25Retriever:
+class BM25Retriever(Retriever):
     def __init__(
             self,
             chunks: list[dict]
