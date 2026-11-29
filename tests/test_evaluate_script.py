@@ -1,7 +1,11 @@
 """Tests for the pure helpers in scripts/evaluate.py (no Ollama, no indexes needed)."""
 import json
 
-from scripts.evaluate import EVAL_SET, hit_rates_at, hit_rates_by_category, judged_path, load_eval_set, run_stem
+from scripts.evaluate import (EVAL_SET, SYSTEM_NAMES, hit_rates_at, hit_rates_by_category, judged_path,
+                              load_eval_set, retriever_config, run_stem)
+from src.BM25Retriever import BM25Retriever
+from src.config import DEFAULT_EMBEDDING
+from src.HybridRetriever import HybridRetriever
 
 
 def write(tmp_path, name, questions):
@@ -63,3 +67,34 @@ class TestHitRatesByCategory:
             "alias": {"n": 1, "3": 1.0, "10": 1.0},
             "no_city": {"n": 1, "3": 0.0, "10": 0.0},
         }
+
+
+class TestSystems:
+    def test_every_retriever_with_every_city_mode(self):
+        assert SYSTEM_NAMES == [
+            "dense", "dense_city_oracle", "dense_city_detect",
+            "bm25", "bm25_city_oracle", "bm25_city_detect",
+            "hybrid", "hybrid_city_oracle", "hybrid_city_detect",
+        ]
+
+
+class TestRetrieverConfig:
+    CHUNKS = [{"id": f"Lisbon-00{i}", "city": "Lisbon", "sections": ["See"], "text": f"word{i} metro"}
+              for i in range(3)]
+
+    def test_dense_logs_the_embedding_and_no_bm25_settings(self):
+        config = retriever_config("dense", object())
+        assert config == {"retriever": "dense", "chunking": "sections_max_len", "embedding": DEFAULT_EMBEDDING}
+
+    def test_bm25_logs_its_settings_and_no_embedding(self):
+        config = retriever_config("bm25", BM25Retriever(self.CHUNKS))
+        assert config["embedding"] is None
+        assert config["bm25"] == {"k1": 1.5, "b": 0.75, "epsilon": 0.25}
+
+    def test_hybrid_logs_both_and_the_fusion_settings(self):
+        hybrid = HybridRetriever(dense=object(), bm25=BM25Retriever(self.CHUNKS), n_candidates=15)
+        config = retriever_config("hybrid", hybrid)
+        assert config["embedding"] == DEFAULT_EMBEDDING
+        assert config["bm25"]["epsilon"] == 0.25
+        assert config["n_candidates"] == 15
+        assert config["k_rrf"] == 60
