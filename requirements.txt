@@ -1,4 +1,5 @@
 fastembed
 ollama
 python-dotenv
+rank_bm25
 requests
