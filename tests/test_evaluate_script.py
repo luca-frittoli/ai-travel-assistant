@@ -1,7 +1,11 @@
 """Tests for the pure helpers in scripts/evaluate.py (no Ollama, no indexes needed)."""
 import json
 
-from scripts.evaluate import EVAL_SET, judged_path, load_eval_set, run_stem
+from scripts.evaluate import (EVAL_SET, SYSTEM_NAMES, hit_rates_at, hit_rates_by_category, judged_path,
+                              load_eval_set, retriever_config, run_stem)
+from src.BM25Retriever import BM25Retriever
+from src.config import DEFAULT_EMBEDDING
+from src.HybridRetriever import HybridRetriever
 
 
 def write(tmp_path, name, questions):
@@ -39,3 +43,65 @@ class TestRunStem:
     def test_limit_is_in_the_name(self):
         # a --limit run must not overwrite the full run's files
         assert run_stem("rag_x", limit=5) == f"rag_x_{EVAL_SET}_limit5"
+
+
+class TestHitRatesByCategory:
+    @staticmethod
+    def chunk(city, section):
+        return (0.5, {"id": f"{city}-x", "city": city, "sections": [section]})
+
+    def test_hit_at_k_uses_only_the_top_k(self):
+        q = {"city": "Lisbon", "section": "Eat"}
+        miss, hit = self.chunk("Lisbon", "See"), self.chunk("Lisbon", "Eat")
+        retrieved = [[miss, miss, miss, hit]]   # right chunk at rank 4
+        assert hit_rates_at([q], retrieved) == {"3": 0.0, "10": 1.0}
+
+    def test_groups_by_category_and_skips_unanswerable(self):
+        questions = [
+            {"city": "Lisbon", "section": "Eat", "category": "alias"},
+            {"city": "Lisbon", "section": None, "category": "alias"},       # unanswerable: not counted
+            {"city": "Milan", "section": "See", "category": "no_city"},
+        ]
+        retrieved = [[self.chunk("Lisbon", "Eat")], [], [self.chunk("Lisbon", "Eat")]]
+        assert hit_rates_by_category(questions, retrieved) == {
+            "alias": {"n": 1, "3": 1.0, "10": 1.0},
+            "no_city": {"n": 1, "3": 0.0, "10": 0.0},
+        }
+
+
+class TestSystems:
+    def test_every_retriever_with_every_city_mode(self):
+        assert SYSTEM_NAMES == [
+            "dense", "dense_city_oracle", "dense_city_detect",
+            "bm25", "bm25_city_oracle", "bm25_city_detect",
+            "hybrid", "hybrid_city_oracle", "hybrid_city_detect",
+        ]
+
+
+class TestRetrieverConfig:
+    CHUNKS = [{"id": f"Lisbon-00{i}", "city": "Lisbon", "sections": ["See"], "text": f"word{i} metro"}
+              for i in range(3)]
+
+    def test_dense_logs_the_embedding_and_no_bm25_settings(self):
+        config = retriever_config("dense", object())
+        assert config == {"retriever": "dense", "chunking": "sections_max_len", "embedding": DEFAULT_EMBEDDING}
+
+    def test_bm25_logs_its_settings_and_no_embedding(self):
+        config = retriever_config("bm25", BM25Retriever(self.CHUNKS))
+        assert config["embedding"] is None
+        assert config["bm25"] == {"k1": 1.5, "b": 0.75, "epsilon": 0.25, "query_stopwords": []}
+
+    def test_hybrid_logs_both_and_the_fusion_settings(self):
+        hybrid = HybridRetriever(dense=object(), bm25=BM25Retriever(self.CHUNKS), n_candidates=15)
+        config = retriever_config("hybrid", hybrid)
+        assert config["embedding"] == DEFAULT_EMBEDDING
+        assert config["bm25"]["epsilon"] == 0.25
+        assert config["n_candidates"] == 15
+        assert config["k_rrf"] == 60
+
+    def test_logs_tuning_settings(self):
+        bm25 = BM25Retriever(self.CHUNKS, epsilon=0, query_stopwords=frozenset({"how", "what"}))
+        config = retriever_config("hybrid", HybridRetriever(object(), bm25, k_rrf=10, bm25_weight=1.5))
+        assert config["bm25"]["epsilon"] == 0
+        assert config["bm25"]["query_stopwords"] == ["how", "what"]
+        assert (config["k_rrf"], config["bm25_weight"]) == (10, 1.5)

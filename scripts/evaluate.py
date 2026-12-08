@@ -5,7 +5,10 @@ Run (needs Ollama):
     python -m scripts.evaluate --limit 5             # quick run: first 5 questions of each file
     python -m scripts.evaluate --judge-only out/answers_*.json   # re-judge saved answers
     python -m scripts.evaluate --judge-model qwen2.5:14b        # try another judge
-    python -m scripts.evaluate --retrieval-only                 # hit rate only, no LLM calls
+    python -m scripts.evaluate --retrieval-only                 # hit@3 / hit@10 only, no LLM calls
+    python -m scripts.evaluate --eval-set exact --retrieval-only  # another question set (see EVAL_SETS)
+    python -m scripts.evaluate --systems hybrid hybrid_city_detect  # only some systems (see SYSTEM_NAMES)
+    python -m scripts.evaluate --retrieval-only --k-rrf 10 --tag krrf10  # a tuning experiment
 
 Design notes:
 - Retrieve once per question and reuse the result: hit rate is measured on the
@@ -20,33 +23,58 @@ Design notes:
   the two numbers every Stage 7 change should move.
 - Unanswerable questions are reported separately: refusing well and answering
   well are different skills.
-- --retrieval-only skips generation and judging: it saves the retrieved chunks per
-  question (out/retrieved_<system>_<set>.json) and logs the hit rate with
-  "mode": "retrieval_only", so it's quick to iterate on retrieval alone.
+- --retrieval-only skips generation and judging: it retrieves the top max(HIT_AT)
+  chunks, saves them per question (out/retrieved_<system>_<set>.json) and logs hit@3
+  and hit@10, overall and per question category, with "mode": "retrieval_only".
+  hit@10 shows whether the right chunk is close behind the top 3 (fusion and
+  reranking can only promote chunks that are already in the candidates).
+- Systems are <retriever>[_city_oracle|_city_detect], retriever in dense, bm25, hybrid,
+  all on the same chunks. Each record logs "retriever", "chunking" and the settings
+  that tuning changes (BM25 k1/b/epsilon, hybrid n_candidates/k_rrf), so runs can be
+  told apart. Runs before Stage 7 hybrid search were named rag_sections_max_len*
+  (= dense) or rag_hybrid* (= dense, before the chunking rename).
+- A full run (LLM + judge) takes ~20 min per system: pick a few with --systems.
+- Tuning options (--k-rrf, --bm25-weight, --bm25-epsilon, --drop-question-words) are
+  logged with each record. --tag adds a suffix to the system names (hybrid_krrf10),
+  so an experiment's per-question files don't overwrite the baseline's.
 - --limit N adds "_limitN" to the output file names (answers_<system>_<set>_limit5.json),
   so a quick run never overwrites the full set's files.
 """
 import argparse
+import inspect
 import json
 from datetime import datetime
 from pathlib import Path
 
+from src.BM25Retriever import QUESTION_WORDS, BM25Retriever
 from src.DenseRetriever import DenseRetriever
+from src.HybridRetriever import HybridRetriever
 from src.LLMCaller import LLMCaller
 from src.pipeline import RAGPipeline
 from src.config import DEFAULT_LLM, DEFAULT_EMBEDDING, JUDGE_LLM
 from src.evaluation import hit_rate, is_hit, judge_agreement, judge_answers, summarize_verdicts
+from src.fusion import rrf_fuse
 
-DATA_FILES = [
-    # "data/sample_questions.json", "data/sample_questions_claude.json",
-    "data/hard_questions.json"
-]
-EVAL_SET = "hard"                    # name of the merged set in file names and results
+# name -> question files merged into one set (pick one with --eval-set)
+EVAL_SETS = {
+    "hard": ["data/hard_questions.json"],
+    "exact": ["data/exact_name_questions.json"],   # rare names/codes: where keyword search should help
+    "eval": ["data/sample_questions.json", "data/sample_questions_claude.json"],
+}
+EVAL_SET = "hard"                    # name of the set in file names and results (set by --eval-set)
+DATA_FILES = EVAL_SETS[EVAL_SET]
 OUT = Path("out")
 INDEXES = Path("indexes")
 RESULTS_LOG = OUT / "hard_results.jsonl"  # one line per run -> your tracked numbers
 HAND_LABELS = Path("data/hand_labels.json")  # hand-graded verdicts -> judge agreement
 K = 3                                # the same k the LLM actually sees
+HIT_AT = (3, 10)                     # retrieval-only reports hit rate at each of these k
+# "sections_max_len" chunking: one chunk per guide section, long sections split
+# to at most CHUNK_SIZE words (see scripts/chunk_guides.py).
+CHUNKING = "sections_max_len"
+RETRIEVERS = ("dense", "bm25", "hybrid")
+CITY_MODES = ("", "_city_oracle", "_city_detect")   # no filter, labelled city, detected city
+SYSTEM_NAMES = [f"{retriever}{mode}" for retriever in RETRIEVERS for mode in CITY_MODES]
 
 
 # --------------------------------------------------------------------------- systems
@@ -114,21 +142,54 @@ def generate(system_fn, questions: list[dict], label: str = "answering") -> tupl
     return answers, retrieved
 
 
+def retriever_config(kind: str, retriever) -> dict:
+    """What to log about a retriever: its kind and the settings tuning runs change."""
+    config = {"retriever": kind, "chunking": CHUNKING,
+              "embedding": DEFAULT_EMBEDDING if kind in ("dense", "hybrid") else None}
+    bm25 = {"bm25": retriever, "hybrid": getattr(retriever, "bm25", None)}.get(kind)
+    if bm25 is not None:
+        okapi = bm25.bm25
+        config["bm25"] = {"k1": okapi.k1, "b": okapi.b, "epsilon": okapi.epsilon,
+                          "query_stopwords": sorted(getattr(bm25, "query_stopwords", ()))}
+    if kind == "hybrid":
+        config["n_candidates"] = retriever.n_candidates
+        config["k_rrf"] = getattr(retriever, "k_rrf", inspect.signature(rrf_fuse).parameters["k_rrf"].default)
+        config["bm25_weight"] = getattr(retriever, "bm25_weight", 1.0)
+    return config
+
+
 def retrieval_records(questions: list[dict], answers: list[dict], retrieved: list) -> list[dict]:
-    """Per-question retrieval results to save: chunk ids, scores and whether it's a hit."""
+    """Per-question retrieval results to save: chunk ids, scores and whether it's a hit at each k."""
     return [
         {
-            **{key: q[key] for key in ("question", "city", "section")},
+            **{key: q[key] for key in ("question", "city", "section", "category") if key in q},
             "city_used": a["city_used"],
-            "hit": is_hit(q, r),  # None for unanswerable questions
+            "hit": {str(k): is_hit(q, r[:k]) for k in HIT_AT},  # None for unanswerable questions
             "retrieved": [{"id": chunk["id"], "score": round(score, 4)} for score, chunk in r],
         }
         for q, a, r in zip(questions, answers, retrieved)
     ]
 
 
+def hit_rates_at(questions: list[dict], retrieved: list) -> dict:
+    """{"3": hit@3, "10": hit@10}; retrieved must hold at least max(HIT_AT) chunks per question."""
+    return {str(k): hit_rate(questions, [r[:k] for r in retrieved]) for k in HIT_AT}
+
+
+def hit_rates_by_category(questions: list[dict], retrieved: list) -> dict:
+    """Same as hit_rates_at, per question["category"] (only answerable questions count)."""
+    by_category = {}
+    for category in sorted({q["category"] for q in questions if "category" in q}):
+        pairs = [(q, r) for q, r in zip(questions, retrieved)
+                 if q.get("category") == category and q["section"] is not None]
+        if pairs:
+            qs, rs = zip(*pairs)
+            by_category[category] = {"n": len(qs), **hit_rates_at(list(qs), list(rs))}
+    return by_category
+
+
 def evaluate_retrieval(name: str, questions: list[dict], answers: list[dict], retrieved: list,
-                       limit: int | None = None) -> dict:
+                       limit: int | None = None, config: dict | None = None) -> dict:
     save_json(retrieval_records(questions, answers, retrieved), OUT / f"retrieved_{run_stem(name, limit)}.json")
     return {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
@@ -138,9 +199,11 @@ def evaluate_retrieval(name: str, questions: list[dict], answers: list[dict], re
         "data_files": DATA_FILES,
         "limit": limit,
         "n_questions": len(questions),
-        "k": K,
-        "embedding": DEFAULT_EMBEDDING,
-        "hit_rate": hit_rate(questions, retrieved),
+        "k": max(HIT_AT),
+        **(config or {}),
+        "hit_rate": hit_rate(questions, [r[:K] for r in retrieved]),  # hit@K, comparable with full runs
+        "hit_at": hit_rates_at(questions, retrieved),
+        "by_category": hit_rates_by_category(questions, retrieved),
     }
 
 
@@ -159,7 +222,7 @@ def load_hand_labels() -> list[dict]:
 
 def evaluate_run(name: str, judge: LLMCaller,
                  questions: list[dict], answers: list[dict], retrieved: list | None,
-                 limit: int | None = None) -> dict:
+                 limit: int | None = None, config: dict | None = None) -> dict:
     hr = hit_rate(questions, retrieved) if retrieved is not None else None
 
     print("  judging...")
@@ -176,7 +239,7 @@ def evaluate_run(name: str, judge: LLMCaller,
         "k": K if retrieved is not None else None,
         "llm": DEFAULT_LLM,
         "judge": judge.model_name,
-        "embedding": DEFAULT_EMBEDDING if retrieved is not None else None,
+        **(config or {}),
         "hit_rate": hr,
         "judge_agreement": judge_agreement(judged, load_hand_labels()),
         **summarize_split(judged),
@@ -218,7 +281,11 @@ def log_result(record: dict) -> None:
 
     line = f"{record['name']:<12} {record['dataset']:<28} hit_rate={fmt(record['hit_rate'])}"
     if record.get("mode") == "retrieval_only":
-        print(line + "  (retrieval only)")
+        hits = "  ".join(f"hit@{k}={fmt(v)}" for k, v in record["hit_at"].items())
+        print(f"{record['name']:<36} {record['dataset']:<8} {hits}  (retrieval only)")
+        for category, c in record["by_category"].items():
+            hits = "  ".join(f"hit@{k}={fmt(c[k])}" for k in record["hit_at"])
+            print(f"    {category:<14} n={c['n']:<3} {hits}")
         return
     line += (f"  accuracy={fmt(record['accuracy'])}  "
              f"score={fmt(record['score'])}  errors={record['error']}/{record['n']}")
@@ -234,13 +301,27 @@ def log_result(record: dict) -> None:
 # --------------------------------------------------------------------------- main
 
 def main() -> None:
+    # --eval-set overrides these module constants: they go into file names and log records.
+    global EVAL_SET, DATA_FILES
     parser = argparse.ArgumentParser(description="Stage 6 evaluation: hit rate + LLM-as-judge.")
+    parser.add_argument("--eval-set", choices=EVAL_SETS, default=EVAL_SET,
+                        help=f"question set to use (default {EVAL_SET})")
     parser.add_argument("--limit", type=int, help="only use the first N questions of each file")
+    parser.add_argument("--systems", nargs="+", choices=SYSTEM_NAMES, default=SYSTEM_NAMES, metavar="SYSTEM",
+                        help=f"systems to run (default: all): {', '.join(SYSTEM_NAMES)}")
     parser.add_argument("--retrieval-only", action="store_true", help="only evaluate the retrieval of chunks")
+    tuning = parser.add_argument_group("tuning (logged with each record)")
+    tuning.add_argument("--k-rrf", type=int, default=60, help="hybrid: RRF constant (default 60)")
+    tuning.add_argument("--bm25-weight", type=float, default=1.0, help="hybrid: BM25's RRF weight, dense is 1.0")
+    tuning.add_argument("--bm25-epsilon", type=float, default=0.25, help="BM25 IDF floor (default 0.25)")
+    tuning.add_argument("--drop-question-words", action="store_true", help="BM25: drop QUESTION_WORDS from queries")
+    tuning.add_argument("--tag", help="suffix for system names and files, e.g. krrf10")
     parser.add_argument("--judge-only", type=Path, nargs="+", metavar="ANSWERS_JSON",
                         help="re-judge saved answers files instead of generating")
     parser.add_argument("--judge-model", default=JUDGE_LLM, help=f"Ollama model for the judge (default {JUDGE_LLM})")
     args = parser.parse_args()
+
+    EVAL_SET, DATA_FILES = args.eval_set, EVAL_SETS[args.eval_set]
 
     OUT.mkdir(exist_ok=True)
     caller = LLMCaller()                 # generates the answers
@@ -251,31 +332,38 @@ def main() -> None:
             log_result(judge_only(path, judge))
         return
 
-    # "sections_max_len" chunking: one chunk per guide section, long sections split
-    # to at most CHUNK_SIZE words (see scripts/chunk_guides.py).
-    sections_max_len = DenseRetriever.load(indexes_path=str(INDEXES / "sections_max_len"))
-    # fixed = DenseRetriever.load(indexes_path=str(INDEXES / "fixed"))
-    pipeline = RAGPipeline(retriever=sections_max_len, caller=caller, k=K)
-    pipeline_detect_city = RAGPipeline(retriever=sections_max_len, caller=caller, k=K, detect_city_flag=True)
+    # All three retrievers search the same chunks.
+    dense = DenseRetriever.load(indexes_path=str(INDEXES / CHUNKING))
+    bm25 = BM25Retriever.load(indexes_path=str(INDEXES / CHUNKING), epsilon=args.bm25_epsilon,
+                              query_stopwords=QUESTION_WORDS if args.drop_question_words else frozenset())
+    hybrid = HybridRetriever(dense, bm25, k_rrf=args.k_rrf, bm25_weight=args.bm25_weight)
+    retrievers = {"dense": dense, "bm25": bm25, "hybrid": hybrid}
 
-    # name -> (pipeline, city_oracle)
-    systems = {
-        "rag_sections_max_len": (pipeline, False),
-        "rag_sections_max_len_city_oracle": (pipeline, True),
-        "rag_sections_max_len_city_detect": (pipeline_detect_city, False),
-    }
+    k = max(HIT_AT) if args.retrieval_only else K   # retrieval-only fetches more to measure hit@10
+    # name -> (pipeline, city_oracle, retriever kind)
+    systems = {}
+    for kind, retriever in retrievers.items():
+        plain = RAGPipeline(retriever=retriever, caller=caller, k=k)
+        detect = RAGPipeline(retriever=retriever, caller=caller, k=k, detect_city_flag=True)
+        systems[kind] = (plain, False, kind)
+        systems[f"{kind}_city_oracle"] = (plain, True, kind)
+        systems[f"{kind}_city_detect"] = (detect, False, kind)
+    systems = {name: systems[name] for name in args.systems}
     system_step = retrieve_rag if args.retrieval_only else answer_rag
 
     questions = load_eval_set(DATA_FILES, args.limit)
-    for name, (rag_pipeline, city_oracle) in systems.items():
+    for name, (rag_pipeline, city_oracle, kind) in systems.items():
+        config = retriever_config(kind, retrievers[kind])
+        if args.tag:
+            name = f"{name}_{args.tag}"
         system_fn = lambda q, p=rag_pipeline, o=city_oracle: system_step(p, question=q, city_oracle=o)
         print(f"{name} on {EVAL_SET} ({len(questions)} questions)" + (" -- retrieval only" if args.retrieval_only else ""))
         answers, retrieved = generate(system_fn, questions, label="retrieving" if args.retrieval_only else "answering")
         if args.retrieval_only:
-            log_result(evaluate_retrieval(name, questions, answers, retrieved, args.limit))
+            log_result(evaluate_retrieval(name, questions, answers, retrieved, args.limit, config))
         else:
             save_json(answers, OUT / f"answers_{run_stem(name, args.limit)}.json")
-            log_result(evaluate_run(name, judge, questions, answers, retrieved, args.limit))
+            log_result(evaluate_run(name, judge, questions, answers, retrieved, args.limit, config))
 
 
 if __name__ == "__main__":

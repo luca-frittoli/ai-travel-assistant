@@ -1,0 +1,58 @@
+[
+  {
+    "question": "How much does the A3247 bus to the city cost?",
+    "expected_answer": "€4.5 (as of 2025). It leaves from the arrivals hall and you can pay by tapping a credit/debit card.",
+    "city": "Bilbao",
+    "section": "Get in",
+    "category": "exact_name"
+  },
+  {
+    "question": "Where are the best pasteis de nata?",
+    "expected_answer": "In Belem, though you can try them at any pastry shop.",
+    "city": "Lisbon",
+    "section": "Eat",
+    "category": "exact_name"
+  },
+  {
+    "question": "Where can I eat a vegetarian Züri-Gschnätzlets?",
+    "expected_answer": "At Hiltl, the first vegetarian-only restaurant in Europe, which serves vegetarian/vegan versions of Swiss dishes like Züri-Gschnätzlets.",
+    "city": "Zurich",
+    "section": "Eat",
+    "category": "exact_name"
+  },
+  {
+    "question": "What kind of bar is Fibber Magees, and where is it?",
+    "expected_answer": "A heavy metal bar at 80-81 Parnell Street, open daily noon-2:30AM.",
+    "city": "Dublin",
+    "section": "Drink",
+    "category": "exact_name"
+  },
+  {
+    "question": "What are Mehrfahrtkarten?",
+    "expected_answer": "Punch cards for public transport: six rides for the price of five.",
+    "city": "Zurich",
+    "section": "Get around",
+    "category": "exact_name"
+  },
+  {
+    "question": "Is the Txorierri train line worth taking for the views?",
+    "expected_answer": "Not really: the EuskoTren lines are known for great views, except the Txorierri line, which is mostly suburban.",
+    "city": "Bilbao",
+    "section": "Get around",
+    "category": "exact_name"
+  },
+  {
+    "question": "Where is the Bucherer store and why would I go there?",
+    "expected_answer": "On Bahnhofstrasse; its window shows very expensive watches (around Fr. 25,000).",
+    "city": "Zurich",
+    "section": "Buy",
+    "category": "exact_name"
+  },
+  {
+    "question": "What is the Itsasmuseum and where is it?",
+    "expected_answer": "A maritime museum in the former Euskalduna shipyard (Muelle Ramón de la Sota 1), next to the Euskalduna Performing Arts Centre.",
+    "city": "Bilbao",
+    "section": "See",
+    "category": "exact_name"
+  }
+]
