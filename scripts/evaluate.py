@@ -41,6 +41,10 @@ Design notes:
 - Tuning options (--k-rrf, --bm25-weight, --bm25-epsilon, --drop-question-words) are
   logged with each record. --tag adds a suffix to the system names (hybrid_krrf10),
   so an experiment's per-question files don't overwrite the baseline's.
+- _city_detect systems also ask for the city (ASK_CITY) when the question needs one
+  ("here", "in town") and none was detected. Questions flagged "needs_city" then expect
+  ASK_CITY in every run that didn't know the city (plain and _city_detect), and the
+  guide answer in _city_oracle runs; both are graded by rule.
 - --limit N adds "_limitN" to the output file names (answers_<system>_<set>_limit5.json),
   so a quick run never overwrites the full set's files.
 """
@@ -56,7 +60,7 @@ from src.HybridRetriever import HybridRetriever
 from src.RerankingRetriever import CrossEncoderReranker, RerankingRetriever
 from src.LLMCaller import LLMCaller
 from src.pipeline import RAGPipeline
-from src.config import DEFAULT_LLM, DEFAULT_EMBEDDING, DEFAULT_RERANKER, JUDGE_LLM
+from src.config import ASK_CITY, DEFAULT_LLM, DEFAULT_EMBEDDING, DEFAULT_RERANKER, JUDGE_LLM
 from src.evaluation import hit_rate, is_hit, judge_agreement, judge_answers, summarize_verdicts
 from src.fusion import rrf_fuse
 
@@ -127,6 +131,14 @@ def judged_path(run: str, judge_model: str, out: Path = OUT) -> Path:
 
 # --------------------------------------------------------------------------- pipeline steps
 
+def reference_answer(question: dict, city_used: str | None) -> str:
+    """What a right answer looks like for this run: asking for the city if the question
+    needs one and the run didn't know it, else the guide answer."""
+    if question.get("needs_city") and city_used is None:
+        return ASK_CITY
+    return question["expected_answer"]
+
+
 def generate(system_fn, questions: list[dict], label: str = "answering") -> tuple[list[dict], list | None]:
     """Run a system over the questions.
 
@@ -139,7 +151,8 @@ def generate(system_fn, questions: list[dict], label: str = "answering") -> tupl
     for i, question in enumerate(questions, start=1):
         print(f"  {label} {i}/{n}", end="\r", flush=True)
         model_answer, retrieved_per_question, city_used = system_fn(question)
-        answers.append({**question, "model_answer": model_answer, "city_used": city_used})
+        answers.append({**question, "expected_answer": reference_answer(question, city_used),
+                        "model_answer": model_answer, "city_used": city_used})
         retrieved.append(retrieved_per_question)
     print()
     if all(r is None for r in retrieved):
@@ -369,7 +382,7 @@ def main() -> None:
     systems = {}
     for kind, retriever in retrievers.items():
         plain = RAGPipeline(retriever=retriever, caller=caller, k=k)
-        detect = RAGPipeline(retriever=retriever, caller=caller, k=k, detect_city_flag=True)
+        detect = RAGPipeline(retriever=retriever, caller=caller, k=k, detect_city_flag=True, ask_city_flag=True)
         systems[kind] = (plain, False, kind)
         systems[f"{kind}_city_oracle"] = (plain, True, kind)
         systems[f"{kind}_city_detect"] = (detect, False, kind)

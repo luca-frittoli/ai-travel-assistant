@@ -2,9 +2,9 @@
 import json
 
 from scripts.evaluate import (EVAL_SET, SYSTEM_NAMES, hit_rates_at, hit_rates_by_category, judged_path,
-                              load_eval_set, retriever_config, run_stem)
+                              load_eval_set, reference_answer, retriever_config, run_stem)
 from src.BM25Retriever import BM25Retriever
-from src.config import DEFAULT_EMBEDDING
+from src.config import ASK_CITY, DEFAULT_EMBEDDING
 from src.HybridRetriever import HybridRetriever
 from src.RerankingRetriever import RerankingRetriever
 
@@ -135,3 +135,18 @@ class TestRetrieverConfig:
                                                                      k_rrf=10, rerank_weight=2.0))
         assert replace["rerank_fuse"] is False
         assert (fused["rerank_fuse"], fused["rerank_k_rrf"], fused["rerank_weight"]) == (True, 10, 2.0)
+
+
+class TestReferenceAnswer:
+    Q = {"question": "Can I drink a beer on the metro here?", "expected_answer": "Mostly no.", "needs_city": True}
+
+    def test_needs_city_and_city_unknown_expects_asking(self):
+        assert reference_answer(self.Q, city_used=None) == ASK_CITY
+
+    def test_needs_city_but_city_known_expects_the_guide_answer(self):
+        # _city_oracle runs: the city comes from outside, like a session would give it.
+        assert reference_answer(self.Q, city_used="Copenhagen") == "Mostly no."
+
+    def test_other_questions_keep_their_answer(self):
+        q = {"question": "Is there beer in Munich?", "expected_answer": "Yes."}
+        assert reference_answer(q, city_used=None) == "Yes."

@@ -4,7 +4,8 @@
     "expected_answer": "The metro leaves every 4 minutes by day (every 15 at night) and takes 14 minutes to the centre; a 3-zone ticket costs 30 kr.",
     "city": "Copenhagen",
     "section": "Get in",
-    "category": "no_city"
+    "category": "no_city",
+    "needs_city": true
   },
   {
     "question": "Is there a fixed taxi fare from Malpensa into the city?",
@@ -18,49 +19,56 @@
     "expected_answer": "Mostly no: drinking beer in public is legal and popular, but not on public transport (although it is tolerated if you are not behaving drunk).",
     "city": "Copenhagen",
     "section": "Drink",
-    "category": "no_city"
+    "category": "no_city",
+    "needs_city": true
   },
   {
     "question": "Which bus goes from the airport to the city centre, and what does it cost?",
     "expected_answer": "Bizkaibus A3247 from the arrivals hall, €4.5 (2025), about 4 departures per hour, stopping at Alameda Recalde, Plaza Elíptica and Gran Vía before Bilbao Intermodal. A taxi costs about €25-30.",
     "city": "Bilbao",
     "section": "Get in",
-    "category": "no_city"
+    "category": "no_city",
+    "needs_city": true
   },
   {
     "question": "Where in the centre can I refill my water bottle with natural spring water?",
     "expected_answer": "Sofia has 7 mineral water springs; there is a tap on the façade of the Sofia History Museum and a cluster of mineral water fountains just across the street to the north.",
     "city": "Sofia",
     "section": "Drink",
-    "category": "no_city"
+    "category": "no_city",
+    "needs_city": true
   },
   {
     "question": "What is the signature local dish I should try here?",
     "expected_answer": "Zürcher Geschnetzeltes (Zürigschnätzlets): sliced veal in a cream and wine sauce, often served with rösti.",
     "city": "Zurich",
     "section": "Eat",
-    "category": "no_city"
+    "category": "no_city",
+    "needs_city": true
   },
   {
     "question": "Is there a train or metro from the airport into the city?",
     "expected_answer": "No, there is no rail or metro link; options are buses (e.g. Aircoach 700, €10, about 30 min, or Dublin Express) or a taxi (about €34-40).",
     "city": "Dublin",
     "section": "Get in",
-    "category": "no_city"
+    "category": "no_city",
+    "needs_city": true
   },
   {
     "question": "Where can I get free wifi in town?",
     "expected_answer": "Many of Lisbon's municipal libraries offer free wifi (internet cafes in Rossio, Restauradores and Bairro Alto charge about €2-3 per hour).",
     "city": "Lisbon",
     "section": "Connect",
-    "category": "no_city"
+    "category": "no_city",
+    "needs_city": true
   },
   {
     "question": "What are the cheap ways of getting around town?",
     "expected_answer": "You can use trolley-buses, buses, and maxi-taxis, like the locals do.",
     "city": "Chisinau",
     "section": "Get around",
-    "category": "no_city"
+    "category": "no_city",
+    "needs_city": true
   },
   {
     "question": "What's the cheapest way to get from Linate into Milano, and how much does it cost?",

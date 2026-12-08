@@ -7,6 +7,7 @@ import pytest
 
 from src.config import CITIES
 from src.evaluation import UNANSWERABLE
+from src.utils import needs_city
 
 ROOT = Path(__file__).parent.parent
 EVAL_FILES = sorted((ROOT / "data").glob("sample_questions*.json"))
@@ -48,3 +49,14 @@ class TestEvalSet:
         for q in load(path):
             if q["section"] is not None:
                 assert q["section"] in sections_by_city[q["city"]], q
+
+
+ALL_QUESTION_FILES = sorted((ROOT / "data").glob("*questions*.json"))
+
+
+@pytest.mark.parametrize("path", ALL_QUESTION_FILES, ids=lambda p: p.name)
+def test_needs_city_labels_match_the_rule(path):
+    # "needs_city": true marks questions that can't be answered without knowing the
+    # city ("here", "in town"). A run that doesn't know the city should ask for it.
+    for q in load(path):
+        assert q.get("needs_city", False) == needs_city(q["question"]), q["question"]

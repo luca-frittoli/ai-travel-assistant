@@ -45,6 +45,21 @@ def detect_city(text: str) -> str | None:
     return cities[0] if len(cities) == 1 else None
 
 
+# Wording that only makes sense if you know where the user is. Plain "the city" is
+# left out on purpose: "the A3247 bus to the city" is answerable (A3247 means Bilbao).
+_PLACE_DEPENDENT = re.compile(r"\b(?:here|in town|around town|the airport|the (?:city )?cent(?:re|er))\b")
+
+
+def needs_city(question: str) -> bool:
+    """True if the question can't be answered without knowing the city.
+
+    That is: no city is mentioned, and the question uses wording that depends on where
+    the user is ("here", "in town", "the airport", "the city centre"). Questions that name
+    a landmark instead ("What is the Itsasmuseum?") don't need it: retrieval finds the city.
+    """
+    return not find_cities(question) and bool(_PLACE_DEPENDENT.search(question.lower()))
+
+
 def tokenize(text: str) -> list[str]:
     """Casefold, strip accents, split on non-letters/digits. Used for both BM25 chunks and queries."""
     text = text.casefold()

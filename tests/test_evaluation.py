@@ -3,6 +3,8 @@ import copy
 
 import pytest
 
+from src.config import ASK_CITY
+
 from src.evaluation import (
     UNANSWERABLE,
     VERDICTS,
@@ -194,6 +196,26 @@ class TestJudgeAnswers:
         assert len(judge.calls) == 1
 
 
+    def test_asking_for_the_city_is_correct_when_expected(self):
+        judge = ScriptedJudge([])
+        answers = [{"question": "Q here?", "expected_answer": ASK_CITY, "model_answer": ASK_CITY}]
+        assert judge_answers(judge, answers)[0]["verdict"] == "correct"
+        assert judge.calls == []
+
+    def test_answering_when_the_city_was_needed_is_incorrect(self):
+        # Even a right guess: the system didn't know the city, so it should have asked.
+        judge = ScriptedJudge([])
+        answers = [{"question": "Q here?", "expected_answer": ASK_CITY, "model_answer": "30 kr."}]
+        assert judge_answers(judge, answers)[0]["verdict"] == "incorrect"
+        assert judge.calls == []
+
+    def test_asking_for_the_city_when_not_needed_is_incorrect(self):
+        judge = ScriptedJudge([])
+        answers = [{"question": "Q", "expected_answer": "R", "model_answer": ASK_CITY}]
+        assert judge_answers(judge, answers)[0]["verdict"] == "incorrect"
+        assert judge.calls == []
+
+
 class TestIsRefusal:
     @pytest.mark.parametrize("answer", [UNANSWERABLE, "not in the guide", " Not in the guide. ",
                                         "'Not in the guide.'", '"Not in the guide."'])
@@ -253,6 +275,12 @@ class TestJudgeAgreement:
         # Regenerated answers have different text, so old hand labels don't apply.
         judged_items = [labelled("Q1", "A1", "correct"), labelled("Q1", "new text", "correct")]
         labels = [labelled("Q1", "A1", "correct")]
+        assert judge_agreement(judged_items, labels) == {"n": 1, "agree": 1, "rate": 1.0}
+
+    def test_skips_labels_not_graded_yet(self):
+        # hand_labels.json holds answers queued for grading with "verdict": null.
+        judged_items = [labelled("Q1", "A1", "correct"), labelled("Q2", "A2", "correct")]
+        labels = [labelled("Q1", "A1", "correct"), labelled("Q2", "A2", None)]
         assert judge_agreement(judged_items, labels) == {"n": 1, "agree": 1, "rate": 1.0}
 
     def test_no_overlap_gives_none_rate(self):

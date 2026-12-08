@@ -16,6 +16,10 @@ CHUNK_SIZE = 300
 CHUNK_OVERLAP = 30
 SHORT_TAIL_TOL = 50
 
+# What the pipeline replies when the question can't be answered without knowing the
+# city ("Can I drink a beer on the metro here?") and no city was given or detected.
+ASK_CITY = "Which city are you asking about?"
+
 QUESTION_RULES_v0 = "keep the answer under 50 words\nanswer only from the following chunks\ncite which chunks were used\ntell if the answer is missing\nchunks:\n"
 QUESTION_RULES = (
     "Answer the question using only the guide excerpts below, in under 50 words.\n"

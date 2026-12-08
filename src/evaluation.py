@@ -6,12 +6,14 @@ by tests/test_evaluation.py. Implement them until `pytest tests/test_evaluation.
 
 import json
 
+from src.config import ASK_CITY
+
 VERDICTS = ("correct", "partial", "incorrect")
 UNANSWERABLE = "Not in the guide."
 
 
 def _normalise_refusal(text: str) -> str:
-    return text.strip().strip("'\"").strip().rstrip(".").strip().casefold()
+    return text.strip().strip("'\"").strip().rstrip(".?").strip().casefold()
 
 
 def is_refusal(answer: str) -> bool:
@@ -21,6 +23,11 @@ def is_refusal(answer: str) -> bool:
     has to decide whether the extra text is a guess.
     """
     return _normalise_refusal(answer) == _normalise_refusal(UNANSWERABLE)
+
+
+def is_ask_city(answer: str) -> bool:
+    """True if the answer is just ASK_CITY (same normalisation as is_refusal)."""
+    return _normalise_refusal(answer) == _normalise_refusal(ASK_CITY)
 
 
 def parse_verdict(raw: str) -> dict:
@@ -104,7 +111,9 @@ def judge_answers(caller, answers: list[dict]) -> list[dict]:
     LLMCaller (anything with a .judge(question, expected_answer, system_answer) method).
 
     Exact refusals (is_refusal) are graded by rule without calling the judge:
-    "correct" if the question is unanswerable, "incorrect" otherwise.
+    "correct" if the question is unanswerable, "incorrect" otherwise. So is asking for
+    the city: "correct" only when the expected answer is ASK_CITY, and any other answer
+    to an ASK_CITY question is "incorrect".
 
     Returns new dicts (inputs are not mutated) with all original keys plus
     "verdict" and "reasoning". If the judge output can't be parsed, the judge is
@@ -113,6 +122,14 @@ def judge_answers(caller, answers: list[dict]) -> list[dict]:
     """
     judgements = []
     for answer in answers:
+        city_expected, city_asked = answer["expected_answer"] == ASK_CITY, is_ask_city(answer["model_answer"])
+        if city_expected or city_asked:
+            # Asking for the city is right only when the run didn't know a city it needed.
+            judgement = {"verdict": "correct" if city_expected and city_asked else "incorrect",
+                         "reasoning": "[rule] " + ("asked for the city" if city_asked else "answered without knowing the city")
+                                      + (" when needed" if city_expected else " when not needed")}
+            judgements.append({**answer, **judgement})
+            continue
         if is_refusal(answer["model_answer"]):
             # Graded by rule: mistral-small marked refusals on answerable questions
             # "correct", because the refusal text equals the unanswerable reference.
@@ -171,9 +188,10 @@ def judge_agreement(judged: list[dict], labels: list[dict]) -> dict:
 
     Items are matched on (question, model_answer), so labels only apply to the exact
     answer text that was hand-graded (re-judging with --judge-only keeps it; regenerating
-    answers doesn't). Returns {"n": matched items, "agree": int, "rate": agree / n or None}.
+    answers doesn't). Labels with "verdict": null are not graded yet and are skipped. Returns {"n": matched items, "agree": int, "rate": agree / n or None}.
     """
-    by_answer = {(lab["question"], lab["model_answer"]): lab["verdict"] for lab in labels}
+    by_answer = {(lab["question"], lab["model_answer"]): lab["verdict"] for lab in labels
+                 if lab["verdict"] is not None}   # null = queued for grading, not graded yet
     matched = [(item["verdict"], by_answer[(item["question"], item["model_answer"])])
                for item in judged if (item["question"], item["model_answer"]) in by_answer]
     agree = sum(judge_verdict == hand_verdict for judge_verdict, hand_verdict in matched)
