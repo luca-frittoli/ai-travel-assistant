@@ -1150,5 +1150,239 @@
     "expected_answer": "Not in the guide.",
     "model_answer": "The answer is missing.\n\nChunks used: Lisbon-008: Lisbon ( airport information) \n\nNote: The Lisbon Oceanarium ticket prices are not mentioned in the provided text.",
     "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v2",
+    "data_file": "data/hard_questions.json",
+    "question": "Is there a fixed taxi fare from Malpensa into the city?",
+    "expected_answer": "€70 one way, non-stop (fixed by law); Malpensa-Linate is €85.",
+    "model_answer": "Yes, €55.",
+    "verdict": "incorrect"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "Is there a fixed taxi fare from Malpensa into the city?",
+    "expected_answer": "€70 one way, non-stop (fixed by law); Malpensa-Linate is €85.",
+    "model_answer": "Yes, the fixed fare from Malpensa Airport to the city is: \n- Malpensa Airport-Milan Fair €40",
+    "verdict": "incorrect"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v2",
+    "data_file": "data/hard_questions.json",
+    "question": "What is the giant flower-covered dog in front of the Guggenheim in Bilbo?",
+    "expected_answer": "Puppy, by Jeff Koons: a 12 m high West Highland terrier covered in flowers that are changed each season.",
+    "model_answer": "A west Highland terrier 12m high covered in flowers that are changed each season.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "What is the giant flower-covered dog in front of the Guggenheim in Bilbo?",
+    "expected_answer": "Puppy, by Jeff Koons: a 12 m high West Highland terrier covered in flowers that are changed each season.",
+    "model_answer": "Puppy.",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "Are there any Ibis or Campanile hotels in København?",
+    "expected_answer": "No: Accor and Groupe du Louvre are absent from Denmark, so there are no Ibis or Campanile hotels; Scandinavian chains such as Scandic, Radisson BLU, First Hotels and Nordic Choice are well represented.",
+    "model_answer": "No, according to the guide excerpts, large French hotel groups like Accor and Group du Louvre eschew Denmark completely, which means Ibis and Campanile hotels are not present in Copenhagen.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "We're driving from Zurich to Spain. Is it easy to get around Bilbao by car?",
+    "expected_answer": "Bilbao is difficult to drive in, and certain vehicles may not be allowed.",
+    "model_answer": "No, Bilbao is difficult to drive in due to hilly one-way streets and frequent construction projects.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v2",
+    "data_file": "data/hard_questions.json",
+    "question": "Is Zurich the capital of Switzerland, like Dublin is for Ireland?",
+    "expected_answer": "No. Zurich is Switzerland's biggest city, but Bern is the Swiss capital.",
+    "model_answer": "No, Zurich is not the capital of Switzerland. According to the guide excerpts, Bern is the Swiss capital.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "Is Zurich the capital of Switzerland, like Dublin is for Ireland?",
+    "expected_answer": "No. Zurich is Switzerland's biggest city, but Bern is the Swiss capital.",
+    "model_answer": "No, Zurich is not the capital of Switzerland.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v2",
+    "data_file": "data/exact_name_questions.json",
+    "question": "Is the Txorierri train line worth taking for the views?",
+    "expected_answer": "Not really: the EuskoTren lines are known for great views, except the Txorierri line, which is mostly suburban.",
+    "model_answer": "No, according to the guide excerpt, the Txorierri line is mostly suburban and does not have great views.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/exact_name_questions.json",
+    "question": "Is the Txorierri train line worth taking for the views?",
+    "expected_answer": "Not really: the EuskoTren lines are known for great views, except the Txorierri line, which is mostly suburban.",
+    "model_answer": "No. (From Bilbao-011-3: \"The train is generally considered to have great views, except for the Txorierri line (mostly suburban),\")",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/exact_name_questions.json",
+    "question": "Where is the Bucherer store and why would I go there?",
+    "expected_answer": "On Bahnhofstrasse; its window shows very expensive watches (around Fr. 25,000).",
+    "model_answer": "There is no mention of a Bucherer store in the excerpts.",
+    "verdict": "incorrect"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v2",
+    "data_file": "data/sample_questions.json",
+    "question": "Where is the most famous amusement park in Copenhagen?",
+    "expected_answer": "Tivoli, in the city centre.",
+    "model_answer": "The most famous amusement park in Copenhagen is Tivoli, located in the city centre in a beautiful park surrounding a lake.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "Where is the most famous amusement park in Copenhagen?",
+    "expected_answer": "Tivoli, in the city centre.",
+    "model_answer": "Dyrehavsbakken.",
+    "verdict": "incorrect"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v2",
+    "data_file": "data/sample_questions.json",
+    "question": "What are the biggest industrial sectors in Munich?",
+    "expected_answer": "Luxury car making, engineering, and insurance.",
+    "model_answer": "BMW, electrical engineering giant Siemens, the world's largest insurance company Allianz, and Munich Re, a world leader in insuring insurance companies, are among the companies with headquarters in Munich.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "What are the biggest industrial sectors in Munich?",
+    "expected_answer": "Luxury car making, engineering, and insurance.",
+    "model_answer": "The biggest industrial sectors in Munich are aerospace, biotechnology, software and service industries, and automobiles.",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v2",
+    "data_file": "data/sample_questions.json",
+    "question": "What are traditional fast foods in Sofia?",
+    "expected_answer": "Traditional Bulgarian bakeries offer banitsa, katma, and other kinds of pastry with ayran or boza.",
+    "model_answer": "In Sofia, you can easily find traditional Bulgarian fast food such as banitsa, a pastry filled with cheese, ham, jam or chocolate, for under €2, as well as hot-dogs, sandwiches, and a slice of pizza.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "What are traditional fast foods in Sofia?",
+    "expected_answer": "Traditional Bulgarian bakeries offer banitsa, katma, and other kinds of pastry with ayran or boza.",
+    "model_answer": "You can easily find traditional Bulgarian fast food in Sofia, such as a slice of pizza, a hot-dog, or a sandwich, and often consumed with ayran or boza.",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v2",
+    "data_file": "data/sample_questions.json",
+    "question": "How long does it take to get from the airport to Dublin city centre by local buses?",
+    "expected_answer": "Local buses take up to 1 hour.",
+    "model_answer": "According to the guide excerpt, it's not unknown for drivers to turn away travellers with packs that cannot be stored. However, Bus 16 from Dublin Airport to Rathfarnham and Bus 41 / 41c from Swords, Santry, and Drumcondra to Abbey Street in the city centre operate, with Bus 16 running from Dublin Airport to Rathfarnham and Ballinteer, taking approximately 30-40 minutes.",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "How long does it take to get from the airport to Dublin city centre by local buses?",
+    "expected_answer": "Local buses take up to 1 hour.",
+    "model_answer": "It doesn't mention how long it takes to get from the airport to Dublin city centre by local buses. Not in the guide.",
+    "verdict": "incorrect"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v2",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Can I go river surfing on the Eisbach wave in the English Garden?",
+    "expected_answer": "Not legally at present: surfing at the Eisbach is prohibited, although the city has announced plans to lift the ban by summer 2026. Munich has four river surfing spots.",
+    "model_answer": "Yes, surfing is possible on the Eisbach river in the English Garden, but it is currently prohibited. However, the municipal government plans to lift the ban by summer 2026.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Can I go river surfing on the Eisbach wave in the English Garden?",
+    "expected_answer": "Not legally at present: surfing at the Eisbach is prohibited, although the city has announced plans to lift the ban by summer 2026. Munich has four river surfing spots.",
+    "model_answer": "No, according to Munich-030, \"Although surfing here is prohibited...\"",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v2",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Can I just turn up at the Cricova winery near Chisinau and join a tour with wine tasting the same day?",
+    "expected_answer": "No: tours must be booked before arriving, and tours booked on the same day do not include tasting of wine or food. A full tour costs 500 lei; the cellar is over 100 km long.",
+    "model_answer": "No, tours must be booked before arriving.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Can I just turn up at the Cricova winery near Chisinau and join a tour with wine tasting the same day?",
+    "expected_answer": "No: tours must be booked before arriving, and tours booked on the same day do not include tasting of wine or food. A full tour costs 500 lei; the cellar is over 100 km long.",
+    "model_answer": "No, tours booked on the same day as the tour do not include tasting of wine or food.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v2",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "How do I get from Copenhagen airport to the city centre by metro, and how much is the ticket?",
+    "expected_answer": "The metro leaves every 4 minutes by day (every 15 at night) and takes 14 minutes to the centre; a 3-zone ticket costs 30 kr.",
+    "model_answer": "You can take the metro from Copenhagen Airport to the city centre, but the guide does not mention a direct metro line from the airport to the city centre. Instead, it mentions that the metro connects the airport with the city centre, but the route and duration are not specified. However, it does say that trains leave every 4 minutes during the day and every 15 minutes at night, and that the journey takes 14 minutes to the city centre.",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "How do I get from Copenhagen airport to the city centre by metro, and how much is the ticket?",
+    "expected_answer": "The metro leaves every 4 minutes by day (every 15 at night) and takes 14 minutes to the centre; a 3-zone ticket costs 30 kr.",
+    "model_answer": "You take the metro, specifically Copenhagen Metro, which takes 14 minutes to the city centre. The ticket is 30kr.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_noqw_krrf10",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Can I drink a beer on the metro in Copenhagen?",
+    "expected_answer": "Mostly no: drinking beer in public is legal and popular, but not on public transport (although it is tolerated if you are not behaving drunk).",
+    "model_answer": "No, you cannot drink beer on the metro in Copenhagen. The guide excerpt explicitly states \"Wait for the next train instead of trying to squeeze through in the last second (that's both dangerous and illegal).\"",
+    "verdict": "correct"
   }
 ]
