@@ -8,6 +8,7 @@ from src.evaluation import (
     VERDICTS,
     hit_rate,
     is_hit,
+    is_refusal,
     judge_agreement,
     judge_answers,
     parse_verdict,
@@ -167,6 +168,42 @@ class TestJudgeAnswers:
 
     def test_empty_list(self):
         assert judge_answers(ScriptedJudge([]), []) == []
+
+    def test_refusal_on_answerable_question_is_incorrect_without_calling_judge(self):
+        # mistral-small graded these "correct" because the refusal equals the
+        # reference of unanswerable questions (2026-11-29 hard-set audit).
+        judge = ScriptedJudge([])
+        answers = [{"question": "Q", "expected_answer": "R", "model_answer": UNANSWERABLE}]
+        out = judge_answers(judge, answers)
+        assert out[0]["verdict"] == "incorrect"
+        assert judge.calls == []
+
+    def test_refusal_on_unanswerable_question_is_correct_without_calling_judge(self):
+        judge = ScriptedJudge([])
+        answers = [{"question": "Q", "expected_answer": UNANSWERABLE, "model_answer": " not in the guide "}]
+        out = judge_answers(judge, answers)
+        assert out[0]["verdict"] == "correct"
+        assert judge.calls == []
+
+    def test_refusal_with_extra_text_goes_to_judge(self):
+        judge = ScriptedJudge(['{"reasoning": "guessed", "verdict": "incorrect"}'])
+        answers = [{"question": "Q", "expected_answer": UNANSWERABLE,
+                    "model_answer": "Not in the guide. But it is probably 10 euros."}]
+        out = judge_answers(judge, answers)
+        assert out[0]["verdict"] == "incorrect"
+        assert len(judge.calls) == 1
+
+
+class TestIsRefusal:
+    @pytest.mark.parametrize("answer", [UNANSWERABLE, "not in the guide", " Not in the guide. ",
+                                        "'Not in the guide.'", '"Not in the guide."'])
+    def test_exact_refusal_ignoring_case_space_quotes_and_period(self, answer):
+        assert is_refusal(answer)
+
+    @pytest.mark.parametrize("answer", ["Not in the guide. It costs 10 euros.",
+                                        "The CAT takes 16 minutes.", ""])
+    def test_anything_else_is_not_a_refusal(self, answer):
+        assert not is_refusal(answer)
 
 
 # --------------------------------------------------------------------------- summarize_verdicts
