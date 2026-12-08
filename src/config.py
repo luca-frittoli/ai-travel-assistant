@@ -100,3 +100,5 @@ JUDGE_RULES = (
     'Reply in JSON with keys "reasoning" (one or two sentences) and "verdict" '
     '("correct", "partial" or "incorrect").'
 )
+
+DEFAULT_RERANKER = 'Xenova/ms-marco-MiniLM-L-6-v2'
