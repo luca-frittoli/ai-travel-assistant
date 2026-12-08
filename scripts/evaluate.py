@@ -31,7 +31,9 @@ Design notes:
   reranking can only promote chunks that are already in the candidates).
 - Systems are <retriever>[_city_oracle|_city_detect], retriever in dense, bm25, hybrid,
   hybrid_rerank (hybrid's top --rerank-candidates rescored by a cross-encoder), all on
-  the same chunks. The cross-encoder is only loaded when a hybrid_rerank system runs. Each record logs "retriever", "chunking" and the settings
+  the same chunks. The cross-encoder is only loaded when a hybrid_rerank system runs.
+  --rerank-fuse fuses the hybrid and reranker orders with RRF (--rerank-k-rrf,
+  --rerank-weight) instead of letting the reranker replace the hybrid order. Each record logs "retriever", "chunking" and the settings
   that tuning changes (BM25 k1/b/epsilon, hybrid n_candidates/k_rrf), so runs can be
   told apart. Runs before Stage 7 hybrid search were named rag_sections_max_len*
   (= dense) or rag_hybrid* (= dense, before the chunking rename).
@@ -150,7 +152,9 @@ def retriever_config(kind: str, retriever) -> dict:
     if kind == "hybrid_rerank":
         # the hybrid's settings, plus the reranker and how many candidates it scores
         return {**retriever_config("hybrid", retriever.base), "retriever": kind,
-                "reranker": retriever.reranker.model_name, "rerank_candidates": retriever.n_candidates}
+                "reranker": retriever.reranker.model_name, "rerank_candidates": retriever.n_candidates,
+                "rerank_fuse": retriever.fuse, "rerank_k_rrf": retriever.k_rrf,
+                "rerank_weight": retriever.rerank_weight}
     config = {"retriever": kind, "chunking": CHUNKING,
               "embedding": DEFAULT_EMBEDDING if kind in ("dense", "hybrid") else None}
     bm25 = {"bm25": retriever, "hybrid": getattr(retriever, "bm25", None)}.get(kind)
@@ -326,6 +330,11 @@ def main() -> None:
                         help=f"hybrid_rerank: cross-encoder (default {DEFAULT_RERANKER})")
     tuning.add_argument("--rerank-candidates", type=int, default=20,
                         help="hybrid_rerank: hybrid results the cross-encoder rescores (default 20)")
+    tuning.add_argument("--rerank-fuse", action="store_true",
+                        help="hybrid_rerank: RRF of hybrid and reranker orders instead of replacing")
+    tuning.add_argument("--rerank-k-rrf", type=int, default=60, help="hybrid_rerank --rerank-fuse: RRF constant")
+    tuning.add_argument("--rerank-weight", type=float, default=1.0,
+                        help="hybrid_rerank --rerank-fuse: reranker's RRF weight, hybrid is 1.0")
     tuning.add_argument("--tag", help="suffix for system names and files, e.g. krrf10")
     parser.add_argument("--judge-only", type=Path, nargs="+", metavar="ANSWERS_JSON",
                         help="re-judge saved answers files instead of generating")
@@ -351,7 +360,9 @@ def main() -> None:
     retrievers = {"dense": dense, "bm25": bm25, "hybrid": hybrid}
     if any(name.startswith("hybrid_rerank") for name in args.systems):   # load the cross-encoder only if needed
         retrievers["hybrid_rerank"] = RerankingRetriever(hybrid, CrossEncoderReranker(args.rerank_model),
-                                                         n_candidates=args.rerank_candidates)
+                                                         n_candidates=args.rerank_candidates,
+                                                         fuse=args.rerank_fuse, k_rrf=args.rerank_k_rrf,
+                                                         rerank_weight=args.rerank_weight)
 
     k = max(HIT_AT) if args.retrieval_only else K   # retrieval-only fetches more to measure hit@10
     # name -> (pipeline, city_oracle, retriever kind)

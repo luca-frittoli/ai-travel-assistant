@@ -148,6 +148,57 @@ class TestSettings:
         assert (retriever.base, retriever.reranker, retriever.n_candidates) == (base, reranker, 12)
 
 
+class TestFusion:
+    """fuse=True: RRF of the base ranking and the reranked ranking, instead of replacing.
+
+    The case it's for: BM25 puts a chunk first on a rare word ("Itsasmuseum") that
+    the cross-encoder doesn't know, and replacing the order drops it.
+    Below, the base says A, B, C, D and the reranker says B, C, A, D.
+    """
+
+    @staticmethod
+    def reranker():
+        return scores_for(c2=9.0, c3=5.0, c1=1.0, c4=-2.0)
+
+    def test_defaults_replace_the_base_order(self):
+        retriever = RerankingRetriever(StubRetriever(A), ScriptedReranker())
+        assert (retriever.fuse, retriever.k_rrf, retriever.rerank_weight) == (False, 60, 1.0)
+
+    def test_replacing_drops_the_base_favourite(self):
+        results = RerankingRetriever(StubRetriever(A, B, C, D), self.reranker()).search("q", k=2)
+        assert ids(results) == ["Lisbon-002", "Lisbon-003"]
+
+    def test_fusing_keeps_the_base_favourite(self):
+        # A: 1/61 + 1/63, B: 1/62 + 1/61, C: 1/63 + 1/62, D: 1/64 + 1/64
+        results = RerankingRetriever(StubRetriever(A, B, C, D), self.reranker(), fuse=True).search("q", k=4)
+        assert ids(results) == ["Lisbon-002", "Lisbon-001", "Lisbon-003", "Lisbon-004"]
+
+    def test_returns_top_k(self):
+        results = RerankingRetriever(StubRetriever(A, B, C, D), self.reranker(), fuse=True).search("q", k=2)
+        assert ids(results) == ["Lisbon-002", "Lisbon-001"]
+
+    def test_scores_are_rrf_scores(self):
+        results = RerankingRetriever(StubRetriever(A, B, C, D), self.reranker(), fuse=True).search("q", k=1)
+        assert results[0][0] == pytest.approx(1 / 61 + 1 / 62)
+
+    def test_k_rrf_is_used(self):
+        retriever = RerankingRetriever(StubRetriever(A, B, C, D), self.reranker(), fuse=True, k_rrf=10)
+        assert retriever.search("q", k=1)[0][0] == pytest.approx(1 / 11 + 1 / 12)
+
+    def test_heavy_rerank_weight_follows_the_reranker(self):
+        # A: 1/61 + 5/63 < C: 1/63 + 5/62
+        retriever = RerankingRetriever(StubRetriever(A, B, C, D), self.reranker(), fuse=True, rerank_weight=5.0)
+        assert ids(retriever.search("q", k=4)) == ["Lisbon-002", "Lisbon-003", "Lisbon-001", "Lisbon-004"]
+
+    def test_reranker_wins_ties(self):
+        # A is 1st for the base, B 1st for the reranker: both score 1/61 + 1/62.
+        retriever = RerankingRetriever(StubRetriever(A, B), scores_for(c2=1.0, c1=0.0), fuse=True)
+        assert ids(retriever.search("q", k=2)) == ["Lisbon-002", "Lisbon-001"]
+
+    def test_base_finds_nothing(self):
+        assert RerankingRetriever(StubRetriever(), ScriptedReranker(), fuse=True).search("q", k=3) == []
+
+
 class TestInPipeline:
     def test_works_as_the_pipeline_retriever(self):
         # Same search() interface as the other retrievers, so RAGPipeline needs no changes.

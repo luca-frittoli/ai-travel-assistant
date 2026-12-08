@@ -124,3 +124,14 @@ class TestRetrieverConfig:
     def test_other_retrievers_log_no_reranker(self):
         config = retriever_config("hybrid", HybridRetriever(object(), BM25Retriever(self.CHUNKS)))
         assert "reranker" not in config
+
+    def test_hybrid_rerank_logs_the_fusion_settings(self):
+        class FakeReranker:
+            model_name = "some/cross-encoder"
+
+        hybrid = HybridRetriever(object(), BM25Retriever(self.CHUNKS))
+        replace = retriever_config("hybrid_rerank", RerankingRetriever(hybrid, FakeReranker()))
+        fused = retriever_config("hybrid_rerank", RerankingRetriever(hybrid, FakeReranker(), fuse=True,
+                                                                     k_rrf=10, rerank_weight=2.0))
+        assert replace["rerank_fuse"] is False
+        assert (fused["rerank_fuse"], fused["rerank_k_rrf"], fused["rerank_weight"]) == (True, 10, 2.0)

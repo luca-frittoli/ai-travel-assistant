@@ -1,6 +1,7 @@
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 
 from src.config import DEFAULT_RERANKER
+from src.fusion import rrf_fuse
 from src.retriever import Retriever, Reranker
 
 
@@ -21,11 +22,20 @@ class RerankingRetriever:
             self,
             base: Retriever,
             reranker: Reranker,
-            n_candidates: int = 20
+            n_candidates: int = 20,
+            fuse: bool = False,
+            k_rrf: int = 60,
+            rerank_weight: float = 1.0,
     ):
         self.base = base
         self.reranker = reranker
         self.n_candidates = n_candidates
+        # fuse=False: the reranker's order replaces the base order.
+        # fuse=True: RRF of both orders, so a chunk the base ranked first on a rare word
+        # the cross-encoder doesn't know can't drop out. Scores are then RRF scores.
+        self.fuse = fuse
+        self.k_rrf = k_rrf
+        self.rerank_weight = rerank_weight  # the reranker's RRF weight relative to the base (1.0)
 
     def search(self, query: str, k: int = 3, city: str | None = None) -> list[tuple[float, dict]]:
 
@@ -44,5 +54,8 @@ class RerankingRetriever:
             for new_score, (_, document) in zip(scores, ranking)
         ]
         reranked.sort(key=lambda pair: pair[0], reverse=True)
+        if self.fuse:
+            # reranked first: it wins ties in rrf_fuse
+            reranked = rrf_fuse([reranked, ranking], k_rrf=self.k_rrf, weights=[self.rerank_weight, 1.0])
         return reranked[:k]
 
