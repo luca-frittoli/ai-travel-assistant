@@ -6,6 +6,7 @@ from scripts.evaluate import (EVAL_SET, SYSTEM_NAMES, hit_rates_at, hit_rates_by
 from src.BM25Retriever import BM25Retriever
 from src.config import DEFAULT_EMBEDDING
 from src.HybridRetriever import HybridRetriever
+from src.RerankingRetriever import RerankingRetriever
 
 
 def write(tmp_path, name, questions):
@@ -75,6 +76,7 @@ class TestSystems:
             "dense", "dense_city_oracle", "dense_city_detect",
             "bm25", "bm25_city_oracle", "bm25_city_detect",
             "hybrid", "hybrid_city_oracle", "hybrid_city_detect",
+            "hybrid_rerank", "hybrid_rerank_city_oracle", "hybrid_rerank_city_detect",
         ]
 
 
@@ -105,3 +107,20 @@ class TestRetrieverConfig:
         assert config["bm25"]["epsilon"] == 0
         assert config["bm25"]["query_stopwords"] == ["how", "what"]
         assert (config["k_rrf"], config["bm25_weight"]) == (10, 1.5)
+
+    def test_hybrid_rerank_logs_the_hybrid_settings_and_the_reranker(self):
+        class FakeReranker:
+            model_name = "some/cross-encoder"
+
+        hybrid = HybridRetriever(object(), BM25Retriever(self.CHUNKS), n_candidates=15, k_rrf=10)
+        config = retriever_config("hybrid_rerank", RerankingRetriever(hybrid, FakeReranker(), n_candidates=30))
+        assert config["retriever"] == "hybrid_rerank"
+        assert config["embedding"] == DEFAULT_EMBEDDING
+        assert config["bm25"]["epsilon"] == 0.25
+        assert (config["n_candidates"], config["k_rrf"]) == (15, 10)   # the hybrid's, per retriever
+        assert config["reranker"] == "some/cross-encoder"
+        assert config["rerank_candidates"] == 30                       # chunks the reranker scores
+
+    def test_other_retrievers_log_no_reranker(self):
+        config = retriever_config("hybrid", HybridRetriever(object(), BM25Retriever(self.CHUNKS)))
+        assert "reranker" not in config

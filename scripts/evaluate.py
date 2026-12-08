@@ -9,6 +9,7 @@ Run (needs Ollama):
     python -m scripts.evaluate --eval-set exact --retrieval-only  # another question set (see EVAL_SETS)
     python -m scripts.evaluate --systems hybrid hybrid_city_detect  # only some systems (see SYSTEM_NAMES)
     python -m scripts.evaluate --retrieval-only --k-rrf 10 --tag krrf10  # a tuning experiment
+    python -m scripts.evaluate --retrieval-only --systems hybrid hybrid_rerank --rerank-model BAAI/bge-reranker-base
 
 Design notes:
 - Retrieve once per question and reuse the result: hit rate is measured on the
@@ -29,7 +30,8 @@ Design notes:
   hit@10 shows whether the right chunk is close behind the top 3 (fusion and
   reranking can only promote chunks that are already in the candidates).
 - Systems are <retriever>[_city_oracle|_city_detect], retriever in dense, bm25, hybrid,
-  all on the same chunks. Each record logs "retriever", "chunking" and the settings
+  hybrid_rerank (hybrid's top --rerank-candidates rescored by a cross-encoder), all on
+  the same chunks. The cross-encoder is only loaded when a hybrid_rerank system runs. Each record logs "retriever", "chunking" and the settings
   that tuning changes (BM25 k1/b/epsilon, hybrid n_candidates/k_rrf), so runs can be
   told apart. Runs before Stage 7 hybrid search were named rag_sections_max_len*
   (= dense) or rag_hybrid* (= dense, before the chunking rename).
@@ -49,9 +51,10 @@ from pathlib import Path
 from src.BM25Retriever import QUESTION_WORDS, BM25Retriever
 from src.DenseRetriever import DenseRetriever
 from src.HybridRetriever import HybridRetriever
+from src.RerankingRetriever import CrossEncoderReranker, RerankingRetriever
 from src.LLMCaller import LLMCaller
 from src.pipeline import RAGPipeline
-from src.config import DEFAULT_LLM, DEFAULT_EMBEDDING, JUDGE_LLM
+from src.config import DEFAULT_LLM, DEFAULT_EMBEDDING, DEFAULT_RERANKER, JUDGE_LLM
 from src.evaluation import hit_rate, is_hit, judge_agreement, judge_answers, summarize_verdicts
 from src.fusion import rrf_fuse
 
@@ -72,7 +75,7 @@ HIT_AT = (3, 10)                     # retrieval-only reports hit rate at each o
 # "sections_max_len" chunking: one chunk per guide section, long sections split
 # to at most CHUNK_SIZE words (see scripts/chunk_guides.py).
 CHUNKING = "sections_max_len"
-RETRIEVERS = ("dense", "bm25", "hybrid")
+RETRIEVERS = ("dense", "bm25", "hybrid", "hybrid_rerank")
 CITY_MODES = ("", "_city_oracle", "_city_detect")   # no filter, labelled city, detected city
 SYSTEM_NAMES = [f"{retriever}{mode}" for retriever in RETRIEVERS for mode in CITY_MODES]
 
@@ -144,6 +147,10 @@ def generate(system_fn, questions: list[dict], label: str = "answering") -> tupl
 
 def retriever_config(kind: str, retriever) -> dict:
     """What to log about a retriever: its kind and the settings tuning runs change."""
+    if kind == "hybrid_rerank":
+        # the hybrid's settings, plus the reranker and how many candidates it scores
+        return {**retriever_config("hybrid", retriever.base), "retriever": kind,
+                "reranker": retriever.reranker.model_name, "rerank_candidates": retriever.n_candidates}
     config = {"retriever": kind, "chunking": CHUNKING,
               "embedding": DEFAULT_EMBEDDING if kind in ("dense", "hybrid") else None}
     bm25 = {"bm25": retriever, "hybrid": getattr(retriever, "bm25", None)}.get(kind)
@@ -315,6 +322,10 @@ def main() -> None:
     tuning.add_argument("--bm25-weight", type=float, default=1.0, help="hybrid: BM25's RRF weight, dense is 1.0")
     tuning.add_argument("--bm25-epsilon", type=float, default=0.25, help="BM25 IDF floor (default 0.25)")
     tuning.add_argument("--drop-question-words", action="store_true", help="BM25: drop QUESTION_WORDS from queries")
+    tuning.add_argument("--rerank-model", default=DEFAULT_RERANKER,
+                        help=f"hybrid_rerank: cross-encoder (default {DEFAULT_RERANKER})")
+    tuning.add_argument("--rerank-candidates", type=int, default=20,
+                        help="hybrid_rerank: hybrid results the cross-encoder rescores (default 20)")
     tuning.add_argument("--tag", help="suffix for system names and files, e.g. krrf10")
     parser.add_argument("--judge-only", type=Path, nargs="+", metavar="ANSWERS_JSON",
                         help="re-judge saved answers files instead of generating")
@@ -332,12 +343,15 @@ def main() -> None:
             log_result(judge_only(path, judge))
         return
 
-    # All three retrievers search the same chunks.
+    # All retrievers search the same chunks.
     dense = DenseRetriever.load(indexes_path=str(INDEXES / CHUNKING))
     bm25 = BM25Retriever.load(indexes_path=str(INDEXES / CHUNKING), epsilon=args.bm25_epsilon,
                               query_stopwords=QUESTION_WORDS if args.drop_question_words else frozenset())
     hybrid = HybridRetriever(dense, bm25, k_rrf=args.k_rrf, bm25_weight=args.bm25_weight)
     retrievers = {"dense": dense, "bm25": bm25, "hybrid": hybrid}
+    if any(name.startswith("hybrid_rerank") for name in args.systems):   # load the cross-encoder only if needed
+        retrievers["hybrid_rerank"] = RerankingRetriever(hybrid, CrossEncoderReranker(args.rerank_model),
+                                                         n_candidates=args.rerank_candidates)
 
     k = max(HIT_AT) if args.retrieval_only else K   # retrieval-only fetches more to measure hit@10
     # name -> (pipeline, city_oracle, retriever kind)
