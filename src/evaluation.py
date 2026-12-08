@@ -10,6 +10,19 @@ VERDICTS = ("correct", "partial", "incorrect")
 UNANSWERABLE = "Not in the guide."
 
 
+def _normalise_refusal(text: str) -> str:
+    return text.strip().strip("'\"").strip().rstrip(".").strip().casefold()
+
+
+def is_refusal(answer: str) -> bool:
+    """True if the answer is just UNANSWERABLE (ignoring case, spaces, quotes and the final period).
+
+    Answers that refuse and then add anything else are not refusals here: the judge
+    has to decide whether the extra text is a guess.
+    """
+    return _normalise_refusal(answer) == _normalise_refusal(UNANSWERABLE)
+
+
 def parse_verdict(raw: str) -> dict:
     """Turn the judge's raw text into {"reasoning": str, "verdict": str}.
 
@@ -90,6 +103,9 @@ def judge_answers(caller, answers: list[dict]) -> list[dict]:
     format written by plain_llm_test / retrieved_chunks_test). `caller` is an
     LLMCaller (anything with a .judge(question, expected_answer, system_answer) method).
 
+    Exact refusals (is_refusal) are graded by rule without calling the judge:
+    "correct" if the question is unanswerable, "incorrect" otherwise.
+
     Returns new dicts (inputs are not mutated) with all original keys plus
     "verdict" and "reasoning". If the judge output can't be parsed, the judge is
     asked once more; if that fails too, the verdict is "error" and "reasoning"
@@ -97,6 +113,16 @@ def judge_answers(caller, answers: list[dict]) -> list[dict]:
     """
     judgements = []
     for answer in answers:
+        if is_refusal(answer["model_answer"]):
+            # Graded by rule: mistral-small marked refusals on answerable questions
+            # "correct", because the refusal text equals the unanswerable reference.
+            answerable = answer["expected_answer"] != UNANSWERABLE
+            judgement = {
+                "verdict": "incorrect" if answerable else "correct",
+                "reasoning": "[rule] refusal on an " + ("answerable" if answerable else "unanswerable") + " question",
+            }
+            judgements.append({**answer, **judgement})
+            continue
         for _attempt in range(2):
             raw = caller.judge(answer["question"], answer["expected_answer"], answer["model_answer"])
             try:
