@@ -21,10 +21,23 @@ SHORT_TAIL_TOL = 50
 ASK_CITY = "Which city are you asking about?"
 
 QUESTION_RULES_v0 = "keep the answer under 50 words\nanswer only from the following chunks\ncite which chunks were used\ntell if the answer is missing\nchunks:\n"
-QUESTION_RULES = (
+# v1 refused too often: 10/22 answerable hard questions, mostly ones whose answer is
+# "no" (no Ibis hotels, no airport train), which the 3B model read as "not in the guide".
+QUESTION_RULES_v1 = (
     "Answer the question using only the guide excerpts below, in under 50 words.\n"
     "Only use excerpts about the city the question asks about.\n"
     "If the excerpts don't contain the answer, reply exactly 'Not in the guide.' and nothing else.\n"
+    "Guide excerpts:\n"
+)
+# v5 of the 2026-12-08 prompt sweep (judged score 0.736 vs 0.653 for v2 on 72 questions),
+# without its "assume the city of the excerpts" line: questions that need a city are now
+# handled by RAGPipeline's ask_city_flag instead of a guess.
+QUESTION_RULES = (
+    "Answer the question using only the guide excerpts below, in under 50 words.\n"
+    "If the excerpts answer the question, even partly, give that answer.\n"
+    "If an excerpt explicitly says that something does not exist or is not allowed, answer no and quote it.\n"
+    "Something the excerpts don't mention is not a no: then reply exactly 'Not in the guide.' and nothing else.\n"
+    "Never add facts that are not in the excerpts.\n"
     "Guide excerpts:\n"
 )
 # The judge is a different, bigger model than the generator: a 3B model grading its
