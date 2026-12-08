@@ -14,6 +14,11 @@ VERDICT_SCHEMA = {
     "required": ["reasoning", "verdict"],
 }
 
+# A verdict is ~50-150 tokens. Without a cap, structured output can loop inside the
+# "reasoning" string forever (seen 2026-12-08: 5000+ tokens at 1.7 tokens/s on CPU).
+JUDGE_MAX_TOKENS = 400
+
+
 class LLMCaller:
     def __init__(
             self,
@@ -48,5 +53,5 @@ class LLMCaller:
             prompt=prompt,
             system=JUDGE_RULES,
             format=VERDICT_SCHEMA,
-            options={"temperature": 0},
+            options={"temperature": 0, "num_predict": JUDGE_MAX_TOKENS},
         )

@@ -71,6 +71,13 @@ class TestJudge:
         LLMCaller().judge("Q", "R", "A")
         assert fake_chat.calls[0]["options"]["temperature"] == 0
 
+    def test_verdict_length_is_capped(self, fake_chat):
+        # A judge call once looped inside the "reasoning" string for 5000+ tokens
+        # (2026-12-08). A cut-off reply fails to parse, so judge_answers retries
+        # once and then records "error" instead of hanging the run.
+        LLMCaller().judge("Q", "R", "A")
+        assert 0 < fake_chat.calls[0]["options"]["num_predict"] <= 512
+
     def test_plain_questions_are_not_forced_to_json(self, fake_chat):
         LLMCaller().ask_llm("Q")
         assert fake_chat.calls[0].get("format") is None
