@@ -5,6 +5,7 @@ by tests/test_evaluation.py. Implement them until `pytest tests/test_evaluation.
 """
 
 import json
+import re
 
 from src.config import ASK_CITY
 
@@ -16,13 +17,41 @@ def _normalise_refusal(text: str) -> str:
     return text.strip().strip("'\"").strip().rstrip(".?").strip().casefold()
 
 
+# A "chunks used:" block and everything after it.
+_CHUNKS_USED_RE = re.compile(r"chunks used:.*", re.IGNORECASE | re.DOTALL)
+# A chunk citation to the end of its line: "Milan-032: Milan>Do", "San Sebastian-003: ...".
+_CHUNK_ID_RE = re.compile(r"\b[A-Z]\w*(?:[ -][A-Z]\w*)*-\d+:[^\n]*")
+
+# Refusals, written in normalised form (lowercase, no final period) and matched against
+# the whole answer. Tails use [^.,;]* so a refusal can't run into a second clause or
+# sentence ("...do not mention prices, but a ticket costs about €3" is not a refusal).
+_REFUSAL_PATTERNS = [
+    re.escape(_normalise_refusal(UNANSWERABLE)),
+    r"(?:the |this )?answer is (?:missing|not available)[^.,;]*",
+    r"missing information, (?:the )?chunks are not sufficient[^.,;]*",
+    r"(?:no, )?the (?:guide )?(?:excerpts|chunks|text)(?: provided)? (?:do not|don't|does not)"
+    r" (?:mention|contain|provide)[^.,;]*",
+    r"there is no (?:mention|information) (?:of|about|on)[^.,;]*",
+]
+_REFUSAL_RE = re.compile("|".join(f"(?:{p})" for p in _REFUSAL_PATTERNS))
+
+
+def _strip_citations(text: str) -> str:
+    return _CHUNK_ID_RE.sub("", _CHUNKS_USED_RE.sub("", text))
+
+
 def is_refusal(answer: str) -> bool:
-    """True if the answer is just UNANSWERABLE (ignoring case, spaces, quotes and the final period).
+    """True if the answer only says the information is missing.
+
+    That is UNANSWERABLE or one of the reworded forms in _REFUSAL_PATTERNS (ignoring
+    case, spaces, quotes and the final period), optionally followed by chunk citations
+    ("Milan-032: Milan>Do", a "chunks used:" block), which are stripped first.
 
     Answers that refuse and then add anything else are not refusals here: the judge
     has to decide whether the extra text is a guess.
     """
-    return _normalise_refusal(answer) == _normalise_refusal(UNANSWERABLE)
+    text = _normalise_refusal(_strip_citations(answer))
+    return bool(text) and _REFUSAL_RE.fullmatch(text) is not None
 
 
 def is_ask_city(answer: str) -> bool:

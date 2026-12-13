@@ -227,6 +227,61 @@ class TestIsRefusal:
     def test_anything_else_is_not_a_refusal(self, answer):
         assert not is_refusal(answer)
 
+    # Reworded refusals seen in out/ and data/hand_labels.json: they say the information
+    # is missing and nothing else.
+    @pytest.mark.parametrize("answer", [
+        "The answer is missing.",
+        "This answer is missing.",
+        "Answer is missing.",
+        "The answer is missing from the provided chunks.",
+        "The answer is not available in the given chunks.",
+        "Missing information, chunks are not sufficient to answer this question.",
+        "The guide excerpts do not mention a specific 24-hour public transport pass price.",
+        "No, the guide excerpts do not mention the Zürich Card.",
+        "There is no mention of a Bucherer store in the excerpts.",
+    ])
+    def test_paraphrased_refusal(self, answer):
+        assert is_refusal(answer)
+
+    # A refusal followed only by the chunks it looked at is still a refusal.
+    @pytest.mark.parametrize("answer", [
+        "Not in the guide. Milan-032: Milan>Do",
+        "Not in the guide.\n\nChunks used: Milan-032: Milan>Do",
+        "The answer is not available in the given chunks.\n\nchunks used:\n"
+        "Bilbao-002: Bilbao>Understand>Tourist information\nBilbao-013: Bilbao>Get around>Cycling",
+    ])
+    def test_refusal_with_only_chunk_citations(self, answer):
+        assert is_refusal(answer)
+
+    # Real answers that say "no" or "not", and refusals followed by a guess, go to the judge.
+    @pytest.mark.parametrize("answer", [
+        "No, you will not find a cheap Ibis or Campanile hotel in Copenhagen.",
+        "The Dublin Pass does not include entry to the Book of Kells.",
+        "There is no Little Mermaid statue in Copenhagen.",
+        "The guide excerpts do not mention prices, but a ticket costs about €3.",
+        "The answer is missing. A day pass costs 10 euros.",
+        "Milan-032: Milan>Do",
+    ])
+    def test_negative_answers_and_refusals_with_a_guess_are_not_refusals(self, answer):
+        assert not is_refusal(answer)
+
+
+class TestJudgeAnswersParaphrasedRefusal:
+    def test_paraphrased_refusal_on_answerable_question_is_incorrect_without_judge(self):
+        judge = ScriptedJudge([])
+        answers = [{"question": "Can I go surfing in Bilbao?",
+                    "expected_answer": "Not in Bilbao itself, but nearby Mundaka is a famous surf spot.",
+                    "model_answer": "The answer is not available in the given chunks."}]
+        assert judge_answers(judge, answers)[0]["verdict"] == "incorrect"
+        assert judge.calls == []
+
+    def test_paraphrased_refusal_on_unanswerable_question_is_correct_without_judge(self):
+        judge = ScriptedJudge([])
+        answers = [{"question": "Is there a Zürich Card?", "expected_answer": UNANSWERABLE,
+                    "model_answer": "No, the guide excerpts do not mention the Zürich Card."}]
+        assert judge_answers(judge, answers)[0]["verdict"] == "correct"
+        assert judge.calls == []
+
 
 # --------------------------------------------------------------------------- summarize_verdicts
 
