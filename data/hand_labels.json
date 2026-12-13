@@ -83,7 +83,7 @@
     "system": "plain",
     "data_file": "data/sample_questions.json",
     "question": "Can I go surfing in Bilbao?",
-    "expected_answer": "Not in the guide.",
+    "expected_answer": "Not in Bilbao itself, but nearby Mundaka is a famous surf spot.",
     "model_answer": "Bilbao is a landlocked city in the Basque Country, Spain. It does not have a coastline, making surfing not possible there. However, there are several nearby surf spots, such as San Sebastián and La Concha, which are about 1-2 hours away by car.",
     "verdict": "incorrect"
   },
@@ -203,9 +203,9 @@
     "system": "rag_hybrid",
     "data_file": "data/sample_questions.json",
     "question": "Can I go surfing in Bilbao?",
-    "expected_answer": "Not in the guide.",
+    "expected_answer": "Not in Bilbao itself, but nearby Mundaka is a famous surf spot.",
     "model_answer": "The answer is not available in the given chunks.\n\nchunks used:\nBilbao-002: Bilbao>Understand>Tourist information\nBilbao-013: Bilbao>Get around>Cycling\n\nThe chunks do not provide information on surfing activities in Bilbao.",
-    "verdict": "correct"
+    "verdict": "incorrect"
   },
   {
     "system": "rag_hybrid",
@@ -323,9 +323,9 @@
     "system": "rag_fixed",
     "data_file": "data/sample_questions.json",
     "question": "Can I go surfing in Bilbao?",
-    "expected_answer": "Not in the guide.",
+    "expected_answer": "Not in Bilbao itself, but nearby Mundaka is a famous surf spot.",
     "model_answer": "Missing information, chunks are not sufficient to answer this question.",
-    "verdict": "correct"
+    "verdict": "incorrect"
   },
   {
     "system": "rag_fixed",

@@ -61,9 +61,9 @@
   },
   {
     "question": "Can I go surfing in Bilbao?",
-    "expected_answer": "Not in the guide.",
+    "expected_answer": "Not in Bilbao itself, but nearby Mundaka is a famous surf spot.",
     "city": "Bilbao",
-    "section": null
+    "section": "Go next"
   },
   {
     "question": "Has Hemingway lived in Pamplona?",
