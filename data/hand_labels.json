@@ -1545,7 +1545,7 @@
     "question": "What are the biggest industrial sectors in Munich?",
     "expected_answer": "Luxury car making, engineering, and insurance.",
     "model_answer": "According to the excerpts, Munich's economy is based on high-tech, automobiles, the service sector and creative industries, as well as IT and biotech.",
-    "verdict": "correct"
+    "verdict": "partial"
   },
   {
     "system": "hybrid_rerank_city_detect",
@@ -1797,7 +1797,7 @@
     "question": "Can I drink a beer on the metro in Copenhagen?",
     "expected_answer": "Mostly no: drinking beer in public is legal and popular, but not on public transport (although it is tolerated if you are not behaving drunk).",
     "model_answer": "No, according to Copenhagen-048: Copenhagen>Drink: \"Unless you come from elsewhere in Scandinavia do not frighten yourself by trying to work out what this costs in your home currency.\"",
-    "verdict": "correct"
+    "verdict": "partial"
   },
   {
     "system": "hybrid_rerank_city_detect",
