@@ -28,6 +28,13 @@
     "category": "exact_name"
   },
   {
+    "question": "Is Merrion square north or south of the River Liffey?",
+    "expected_answer": "It's on the south bank of the Liffey.",
+    "city": "Dublin",
+    "section": "Understand",
+    "category": "exact_name"
+  },
+  {
     "question": "What are Mehrfahrtkarten?",
     "expected_answer": "Punch cards for public transport: six rides for the price of five.",
     "city": "Zurich",
@@ -53,6 +60,27 @@
     "expected_answer": "A maritime museum in the former Euskalduna shipyard (Muelle Ramón de la Sota 1), next to the Euskalduna Performing Arts Centre.",
     "city": "Bilbao",
     "section": "See",
+    "category": "exact_name"
+  },
+  {
+    "question": "What is the Borsa Italiana in Milan?",
+    "expected_answer": "A stock exchange: Milan is the main financial city in Italy.",
+    "city": "Milan",
+    "section": "Intro",
+    "category": "exact_name"
+  },
+  {
+    "question": "What does gelato artigianale mean and can I get it in Milan?",
+    "expected_answer": "A quality mark for gelaterias that make their own ice cream without industrial processing (artisanal ice cream). Yes, look for the mark at gelaterias in Milan.",
+    "city": "Milan",
+    "section": "Eat",
+    "category": "exact_name"
+  },
+  {
+    "question": "What international destinations are served by Calea Ferata Moldova?",
+    "expected_answer": "Moldovan railways have trains going to Ukraine, Romania, and to the rest of Europe.",
+    "city": "Chisinau",
+    "section": "Get in",
     "category": "exact_name"
   }
 ]

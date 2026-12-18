@@ -134,6 +134,13 @@
     "category": "alias"
   },
   {
+    "question": "Are there any famous skyscrapers in Milano?",
+    "expected_answer": "Yes, they are in the Porta Nuova district, in the North of the city.",
+    "city": "Milan",
+    "section": "See",
+    "category": "alias"
+  },
+  {
     "question": "Do I need to cover my shoulders and knees to visit the Duomo di Milano?",
     "expected_answer": "Not in the guide.",
     "city": "Milan",
@@ -173,6 +180,20 @@
     "expected_answer": "No. Zurich is Switzerland's biggest city, but Bern is the Swiss capital.",
     "city": "Zurich",
     "section": "Understand",
+    "category": "multi_city"
+  },
+  {
+    "question": "I'm flying from Milan to Bulgaria. What are the best traditional foods in Sofia?",
+    "expected_answer": "Traditional Bulgarian bakeries offer banitsa, katma, and other kinds of pastry with ayran or boza.",
+    "city": "Sofia",
+    "section": "Eat",
+    "category": "multi_city"
+  },
+  {
+    "question": "I'm driving from Pamplona to Bilbao. Is there any good surfing spot there?",
+    "expected_answer": "Not in Bilbao itself, but nearby Mundaka is a famous surf spot.",
+    "city": "Bilbao",
+    "section": "Go next",
     "category": "multi_city"
   }
 ]
