@@ -1384,5 +1384,482 @@
     "expected_answer": "Mostly no: drinking beer in public is legal and popular, but not on public transport (although it is tolerated if you are not behaving drunk).",
     "model_answer": "No, you cannot drink beer on the metro in Copenhagen. The guide excerpt explicitly states \"Wait for the next train instead of trying to squeeze through in the last second (that's both dangerous and illegal).\"",
     "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "Is there a fixed taxi fare from Malpensa into the city?",
+    "expected_answer": "€70 one way, non-stop (fixed by law); Malpensa-Linate is €85.",
+    "model_answer": "No, quote: \"Local law define some fixed fee trips: Milan to Malpensa Airport €70, Malpensa Airport-Rho Fair €55, Malpensa Airport-Linate Airport €85, Linate Airport-Milan Fair €40. All fees are intended for a one-way, non-stop trip; taxi waiting time and booking are extras.\"",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "What's the cheapest way to get from Linate into Milano, and how much does it cost?",
+    "expected_answer": "Metro Line 4 (M4), which runs every 7 minutes; it costs €2.20, the same as a normal public transport ticket.",
+    "model_answer": "The cheapest way to get from Linate Airport into Milano is by taking the Malpensa Shuttle bus, which connects Linate to Malpensa Airport, but also has a stop in downtown Milano. The journey takes about 1 hour, depending on traffic conditions.",
+    "verdict": "incorrect"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "Which S-Bahn lines go from the airport into München, and how long is the ride?",
+    "expected_answer": "S-Bahn lines S1 or S8, taking 40-50 minutes and running every 15 minutes in the daytime; you need a 5-zone ticket.",
+    "model_answer": "S-Bahn S1 and S8 trains take 40-50 min to reach the city centre.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "What happens if I order a vodka and Sprite in a bar in Kishinev?",
+    "expected_answer": "Vodka is served on its own, so the vodka and the Sprite may arrive as two separate drinks.",
+    "model_answer": "Your Vodka Sprite is likely to be served as two separate drinks, since Drinks such as vodka are served on their own.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "What is the giant flower-covered dog in front of the Guggenheim in Bilbo?",
+    "expected_answer": "Puppy, by Jeff Koons: a 12 m high West Highland terrier covered in flowers that are changed each season.",
+    "model_answer": "Puppy. Not a museum, but it is directly in the front of the Guggenheim Museum, created by Jeff Koons.",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "For the encierro in Iruña, what time should I be at the course and can I carry a camera?",
+    "expected_answer": "The encierro starts at 08:00; arrive at the track by 07:30. Runners are not allowed to carry a camera, and police eject anyone who is drunk.",
+    "model_answer": "To run with the bulls, you should arrive at the track for 07:30. Police will eject you if you are drunk, and runners are not allowed to carry a camera.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "Is there a metro from the airport to the centre of Sofiya, and how long does it take?",
+    "expected_answer": "Yes, Metro Line 4 (Yellow) from just outside Terminal 2, operating 05:30-24:00; the journey to the city centre takes 40 minutes.",
+    "model_answer": "Yes, there is a metro line that connects the airport to the city centre. The Sofia Metro Line 4 (Yellow) operates service to the airport between 05:30 and 24:00, with a journey time of 40 minutes to the city centre.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "Are there any Ibis or Campanile hotels in København?",
+    "expected_answer": "No: Accor and Groupe du Louvre are absent from Denmark, so there are no Ibis or Campanile hotels; Scandinavian chains such as Scandic, Radisson BLU, First Hotels and Nordic Choice are well represented.",
+    "model_answer": "No, and quote: \"large French hotel groups Accor and Group du Louvre eschew Denmark completely, which means the popular inexpensive Ibis and Campanile hotels are nowhere to be found in Copenhagen.\"",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "Do I need to cover my shoulders and knees to visit the Duomo di Milano?",
+    "expected_answer": "Not in the guide.",
+    "model_answer": "No, it's not explicitly stated in the guide excerpts that you need to cover your shoulders and knees to visit the Duomo di Milano.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "My friend Sofia says Munich is all about beer. Where should I go to drink it?",
+    "expected_answer": "Beer Halls (indoors) or Beer Gardens (outdoors).",
+    "model_answer": "You can find beer in numerous places in Munich, including beer gardens, beer halls, and bars. Popular options include Hofbräuhaus, Viktualienmarkt, Chinese Tower in English Garden, Paulaner, and Löwenbräukeller. You can also try the rooftop bars or clubs that serve beer.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "I'm going from Bilbao to Pamplona for San Fermín. What footwear should I avoid?",
+    "expected_answer": "Don't wear flip-flops or sandals: the streets are filthy and there can be broken glass on the ground.",
+    "model_answer": "Flip-flops or sandals.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "We're driving from Zurich to Spain. Is it easy to get around Bilbao by car?",
+    "expected_answer": "Bilbao is difficult to drive in, and certain vehicles may not be allowed.",
+    "model_answer": "No, it's not easy to get around Bilbao by car. Hilly one-way streets, and frequent construction projects, make it a nightmare for drivers in parts of the city.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/hard_questions.json",
+    "question": "Is Zurich the capital of Switzerland, like Dublin is for Ireland?",
+    "expected_answer": "No. Zurich is Switzerland's biggest city, but Bern is the Swiss capital.",
+    "model_answer": "No, the excerpt explicitly states that Bern is the Swiss capital, and it is not a part of the Zurich entry.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "How do you get from Lisbon airport to the city centre by public transport?",
+    "expected_answer": "Metro red line from the airport station, less than 25 minutes, with a change to reach the centre.",
+    "model_answer": "By public transport, you can get to the city centre from Lisbon airport by taking the metro (red line Vermelha), bus lines 22, 44, 83, 705, 708, 744, 745, or night bus line 208, or using the zapping functionality of the navegante card.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "What is the famous shopping street in Northern Milan called?",
+    "expected_answer": "Buenos Aires shopping axis, it's in the North-East.",
+    "model_answer": "Montenapoleone Street.",
+    "verdict": "incorrect"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "Where is the most famous amusement park in Copenhagen?",
+    "expected_answer": "Tivoli, in the city centre.",
+    "model_answer": "Bakken or Dyrehavsbakken is the older of the two oldest functioning amusement parks in the world, set in a beautiful beech forest near Klampenborg north of Copenhagen.",
+    "verdict": "incorrect"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "Is it possible to visit Copenhagen by bike?",
+    "expected_answer": "Yes, it's a fast and flexible way to get around. The city is served by bike lanes.",
+    "model_answer": "Yes, it is possible to visit Copenhagen by bike, and it is actually the fastest and most flexible way to see the city.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "What are the biggest industrial sectors in Munich?",
+    "expected_answer": "Luxury car making, engineering, and insurance.",
+    "model_answer": "According to the excerpts, Munich's economy is based on high-tech, automobiles, the service sector and creative industries, as well as IT and biotech.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "Where can I drink beer in Munich?",
+    "expected_answer": "Beer Halls (indoors) or Beer Gardens (outdoors).",
+    "model_answer": "You can find beer in Munich at various locations, including traditional breweries, upscale clubs, and rooftop bars, as well as in many bars and pubs throughout the city. A traditional brewery is located, but the specific location is not provided in the guide excerpts.",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "Is Zurich safe for gay travellers?",
+    "expected_answer": "Yes, Zurich is probably the place in Switzerland that offers the most open environment for gays and lesbians.",
+    "model_answer": "Zurich is a city in Switzerland that offers the most open environment for gays and lesbians. Gays and lesbians need not take special precautions for their safety on the streets, although random homophobic behaviour can still happen.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "What are traditional fast foods in Sofia?",
+    "expected_answer": "Traditional Bulgarian bakeries offer banitsa, katma, and other kinds of pastry with ayran or boza.",
+    "model_answer": "banitsa and other kinds of pastry.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "Can I get around Bilbao by car?",
+    "expected_answer": "Bilbao is difficult to drive in, and certain vehicles may not be allowed.",
+    "model_answer": "Bilbao is difficult to drive in. Hilly one-way streets, and frequent construction projects, make it a nightmare for drivers in parts of the city.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "Can I go surfing in Bilbao?",
+    "expected_answer": "Not in Bilbao itself, but nearby Mundaka is a famous surf spot.",
+    "model_answer": "Mundaka is a Medieval port and famous surf spot, near Bilbao.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "How long does it take to get from the airport to Dublin city centre by local buses?",
+    "expected_answer": "Local buses take up to 1 hour.",
+    "model_answer": "Allow an hour.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "What are cheap ways of getting around Chisinau?",
+    "expected_answer": "You can use trolley-buses, buses, and maxi-taxis, like the locals do.",
+    "model_answer": "Using a trolleybus (about 30 lines through the city) is a cheap way of getting around.",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions.json",
+    "question": "What is a traditional fast-food in Chisinau?",
+    "expected_answer": "The 'langos' which are fried dough with either 'cartofi' (potatoes), 'brînza' (cheese), 'varza' (cabbage) or 'ficat' (liver).",
+    "model_answer": "A traditional fast-food in Chisinau is \"langos\", which are fried dough with either \"cartofi\" (potatoes), \"brînza\" (cheese), \"varza\" (cabbage) or \"ficat\" (liver).",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "How much is a 24-hour ticket for Lisbon's metro, buses and trams, and is there a version that also covers the train to Sintra?",
+    "expected_answer": "The day pass costs €7 for metro, buses and trams for 24 hours from purchase; an €11 pass also includes suburban rail (e.g. to Sintra, Estoril).",
+    "model_answer": "The 24-hour ticket for Lisbon's metro, buses, and trams costs €7. There is no specific 24-hour ticket that also covers the train to Sintra, but you can buy a day pass for €7 that includes the suburban rail service to Ajambuda, Estoril, Sintra, and Sado.",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "What is the melancholic traditional music of Lisbon, and in which neighbourhoods can I hear it?",
+    "expected_answer": "Fado, added to UNESCO's Intangible Cultural Heritage list in 2011; fado bars are especially common in Bairro Alto and Alfama (where there is also a Fado museum).",
+    "model_answer": "The melancholic traditional music of Lisbon is Fado. You can hear it in the Bairro Alto and Alfama districts, and also in a Fado museum in Alfama.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Where can I get on the internet for free in Lisbon?",
+    "expected_answer": "Many of Lisbon's municipal libraries offer free wifi (internet cafes in Rossio, Restauradores and Bairro Alto charge about €2-3 per hour).",
+    "model_answer": "Many of the municipal libraries of Lisbon offer free wifi.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "What's the cheapest way to get from Linate airport into Milan and how much does it cost?",
+    "expected_answer": "Metro Line 4 (M4), which runs every 7 minutes; it costs €2.20, the same as a normal public transport ticket.",
+    "model_answer": "The cheapest way to get from Linate airport into Milan is by using the Autostradale shuttle bus, which costs €5 per adult.",
+    "verdict": "incorrect"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Is it acceptable to make a full dinner out of the aperitivo buffet in Milan?",
+    "expected_answer": "Not really: the aperitivo (roughly 19:00-21:00, drinks €5-8 with a free buffet) is a snack to accompany a drink, not a free dinner; filling up on it is seen as tacky.",
+    "model_answer": "No, quoting Milan-040: \"It's a snack to be enjoyed with a drink. Italians will immediately see you as a buffoon- and it's seen as tacky to fill up on finger food for dinner, although it's common to spot them doing so.\"",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "What is the fixed taxi fare between Milan and Malpensa airport?",
+    "expected_answer": "€70 one way, non-stop (fixed by law); Malpensa-Linate is €85.",
+    "model_answer": "No, according to the excerpt, the fixed taxi fare from Milan to Malpensa Airport is €70.",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Which trains connect Munich Airport with the city centre and how long is the ride?",
+    "expected_answer": "S-Bahn lines S1 or S8, taking 40-50 minutes and running every 15 minutes in the daytime; you need a 5-zone ticket.",
+    "model_answer": "S-Bahn trains (S1 and S8) connect Munich Airport with the city centre. The ride takes 40-50 minutes.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "I want to try Munich's white breakfast sausage. Until what time of day is it served?",
+    "expected_answer": "Weißwurst is served until noon (and not a second later), traditionally with Weissbier.",
+    "model_answer": "Weißwurst (Munich's white breakfast sausage) is served until noon.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Can I go river surfing on the Eisbach wave in the English Garden?",
+    "expected_answer": "Not legally at present: surfing at the Eisbach is prohibited, although the city has announced plans to lift the ban by summer 2026. Munich has four river surfing spots.",
+    "model_answer": "No, river surfing is prohibited at the Eisbach river.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Is there a metro line from Sofia airport to the city centre, and how long does it take?",
+    "expected_answer": "Yes, Metro Line 4 (Yellow) from just outside Terminal 2, operating 05:30-24:00; the journey to the city centre takes 40 minutes.",
+    "model_answer": "Yes, Sofia-004-1: Sofia>Get around>By public transport \nThe Sofia Metro Line 4 (Yellow) operates service to the airport between 05:30 and 24:00. The journey to the city centre takes 40 minutes.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Where in central Sofia can I refill my water bottle with natural spring water?",
+    "expected_answer": "Sofia has 7 mineral water springs; there is a tap on the façade of the Sofia History Museum and a cluster of mineral water fountains just across the street to the north.",
+    "model_answer": "You can refill your water bottle with natural spring water at the larger cluster of mineral water drinking fountains just across the small street to the north (left when facing the Sofia History Museum building).",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Can I just turn up at the Cricova winery near Chisinau and join a tour with wine tasting the same day?",
+    "expected_answer": "No: tours must be booked before arriving, and tours booked on the same day do not include tasting of wine or food. A full tour costs 500 lei; the cellar is over 100 km long.",
+    "model_answer": "No, according to the excerpt, \"Tours booked on the same day as the tour do not include tasting of wine or food.\"",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "If I order a vodka and Sprite at a bar in Chisinau, what should I expect?",
+    "expected_answer": "Vodka is served on its own, so the vodka and the Sprite may arrive as two separate drinks.",
+    "model_answer": "You may be served vodka and Sprite as two separate drinks, not mixed together as one.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Which bus goes from Bilbao airport to the city centre, and what does it cost?",
+    "expected_answer": "Bizkaibus A3247 from the arrivals hall, €4.5 (2025), about 4 departures per hour, stopping at Alameda Recalde, Plaza Elíptica and Gran Vía before Bilbao Intermodal. A taxi costs about €25-30.",
+    "model_answer": "Bizkaibus A3247. It costs €4.5.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "What is the giant dog covered in flowers outside the Guggenheim in Bilbao?",
+    "expected_answer": "Puppy, by Jeff Koons: a 12 m high West Highland terrier covered in flowers that are changed each season.",
+    "model_answer": "Puppy. Not a museum, but it is directly in the front of the Guggenheim Museum, created by Jeff Koons. It's one of the most famous symbols of modern Bilbao.",
+    "verdict": "partial"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Which train takes me up to the hill with the 360-degree viewing tower above Zurich, and how long does it take?",
+    "expected_answer": "The Uetliberg: take the S10 from the SZU part of Zurich main station (HB), about 20 minutes (or hike up).",
+    "model_answer": "You can take the S10 train from the \"SZU\" part of the main station to the Uetliberg, and it takes about 20 minutes.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "What is Zurich's signature local dish?",
+    "expected_answer": "Zürcher Geschnetzeltes (Zürigschnätzlets): sliced veal in a cream and wine sauce, often served with rösti.",
+    "model_answer": "The quintessential Zürich dish is Zürcher Geschnetzeltes (Swiss-German: Zürigschnätzlets), sliced veal in a cream and wine sauce.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Is Zurich the capital of Switzerland?",
+    "expected_answer": "No. Zurich is Switzerland's biggest city, but Bern is the Swiss capital.",
+    "model_answer": "No, Zurich is not the capital of Switzerland. According to Zurich-001, Zurich is Switzerland's biggest city and a cultural centre of German-speaking Switzerland, but Bern is the Swiss capital.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "How do I get from Copenhagen airport to the city centre by metro, and how much is the ticket?",
+    "expected_answer": "The metro leaves every 4 minutes by day (every 15 at night) and takes 14 minutes to the centre; a 3-zone ticket costs 30 kr.",
+    "model_answer": "To get from Copenhagen Airport to the city centre by metro, you need to take the Copenhagen Metro from the airport's Terminal 3 station. The journey takes 14 minutes to the city centre. You can purchase a single ticket for kr 30, which is included in the 2-8 zones Single Ticket.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Can I drink a beer on the metro in Copenhagen?",
+    "expected_answer": "Mostly no: drinking beer in public is legal and popular, but not on public transport (although it is tolerated if you are not behaving drunk).",
+    "model_answer": "No, according to Copenhagen-048: Copenhagen>Drink: \"Unless you come from elsewhere in Scandinavia do not frighten yourself by trying to work out what this costs in your home currency.\"",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Which top Copenhagen restaurant is located inside the national football stadium?",
+    "expected_answer": "Geranium, a three-Michelin-star restaurant on the 8th floor of the national stadium in Østerbro, with views over the park and the city.",
+    "model_answer": "Geranium is the top Copenhagen restaurant located inside the national football stadium, with the restaurant on the 8th floor of the stadium.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Will I find a cheap Ibis or Campanile hotel in Copenhagen?",
+    "expected_answer": "No: Accor and Groupe du Louvre are absent from Denmark, so there are no Ibis or Campanile hotels; Scandinavian chains such as Scandic, Radisson BLU, First Hotels and Nordic Choice are well represented.",
+    "model_answer": "No, and quote: \"large French hotel groups Accor and Group du Louvre eschew Denmark completely, which means the popular inexpensive Ibis and Campanile hotels are nowhere to be found in Copenhagen.\"",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Can I take a train or metro from Dublin Airport into the city?",
+    "expected_answer": "No, there is no rail or metro link; options are buses (e.g. Aircoach 700, €10, about 30 min, or Dublin Express) or a taxi (about €34-40).",
+    "model_answer": "No, and quote the relevant excerpt: \n\"between airport and city: bus and taxi are the options, there's no rail or metro link.\"",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Does the Dublin Pass include entry to the Book of Kells?",
+    "expected_answer": "No. The Dublin Pass excludes the Library and Book of Kells at Trinity College (as well as the National Museum and public transport); Book of Kells slots should be booked online in advance.",
+    "model_answer": "No, it does not include entry to the Book of Kells. According to Dublin-022: Dublin>See>Book of Kells, it's recommended to buy tickets online in advance, especially for the Book of Kells, as even early arrivals may find all the day's slots are filled.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "If I want to run with the bulls in Pamplona, what time should I be at the course and can I bring a camera?",
+    "expected_answer": "The encierro starts at 08:00; arrive at the track by 07:30. Runners are not allowed to carry a camera, and police eject anyone who is drunk.",
+    "model_answer": "You should arrive at the track for 07:30. However, note that runners are not allowed to carry a camera.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "Is there a running of the bulls every day of San Fermín, including the opening day on July 6?",
+    "expected_answer": "No, not on July 6: the festival opens at noon on the 6th with the txupinazo rocket, and the encierro runs at 08:00 on each subsequent day (festival runs July 6-14).",
+    "model_answer": "No, the running of the bulls does not start on July 6, only after the opening day's street party.",
+    "verdict": "correct"
+  },
+  {
+    "system": "hybrid_rerank_city_detect",
+    "prompt": "v5",
+    "data_file": "data/sample_questions_claude.json",
+    "question": "What kind of footwear should I avoid during San Fermín?",
+    "expected_answer": "Don't wear flip-flops or sandals: the streets are filthy and there can be broken glass on the ground.",
+    "model_answer": "Flip-flops or sandals.",
+    "verdict": "correct"
   }
 ]
