@@ -239,6 +239,9 @@ class TestIsRefusal:
         "The guide excerpts do not mention a specific 24-hour public transport pass price.",
         "No, the guide excerpts do not mention the Zürich Card.",
         "There is no mention of a Bucherer store in the excerpts.",
+        "No, it's not explicitly stated in the guide excerpts that you need to cover your "
+        "shoulders and knees to visit the Duomo di Milano.",
+        "It is not mentioned in the guide whether the museum opens on Mondays.",
     ])
     def test_paraphrased_refusal(self, answer):
         assert is_refusal(answer)

@@ -32,6 +32,8 @@ _REFUSAL_PATTERNS = [
     r"(?:no, )?the (?:guide )?(?:excerpts|chunks|text)(?: provided)? (?:do not|don't|does not)"
     r" (?:mention|contain|provide)[^.,;]*",
     r"there is no (?:mention|information) (?:of|about|on)[^.,;]*",
+    r"(?:no, )?it(?:'s| is) not (?:explicitly )?(?:stated|mentioned) in the"
+    r" (?:guide(?: excerpts)?|excerpts|chunks|text)[^.,;]*",
 ]
 _REFUSAL_RE = re.compile("|".join(f"(?:{p})" for p in _REFUSAL_PATTERNS))
 
