@@ -71,3 +71,24 @@ class TestAskForCity:
     def test_questions_that_dont_need_a_city_are_answered(self):
         pipeline = RAGPipeline(StubRetriever(), FakeCaller(), k=1, ask_city_flag=True)
         assert pipeline.answer("What is the Itsasmuseum?").answer == "An answer."
+
+
+class TestExcerpts:
+    # Prompt v6 sends excerpts without their chunk ids, so the model can't copy them
+    # into answers ("according to Milan-032: Milan>Do"). The text starts with its section path.
+    def test_ids_are_sent_by_default(self):
+        caller = FakeCaller()
+        RAGPipeline(StubRetriever(), caller, k=1).answer("Beer in Copenhagen?")
+        assert "Copenhagen-001: Copenhagen>Drink" in caller.calls[0]["system"]
+
+    def test_ids_can_be_left_out(self):
+        caller = FakeCaller()
+        RAGPipeline(StubRetriever(), caller, k=1, excerpt_ids=False).answer("Beer in Copenhagen?")
+        system = caller.calls[0]["system"]
+        assert "Copenhagen-001" not in system
+        assert "Copenhagen>Drink\nBeer." in system
+
+    def test_uses_the_given_rules(self):
+        caller = FakeCaller()
+        RAGPipeline(StubRetriever(), caller, k=1, question_rules="RULES\n").answer("Beer in Copenhagen?")
+        assert caller.calls[0]["system"].startswith("RULES\n")

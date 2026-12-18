@@ -60,8 +60,8 @@ from src.HybridRetriever import HybridRetriever
 from src.RerankingRetriever import CrossEncoderReranker, RerankingRetriever
 from src.LLMCaller import LLMCaller
 from src.pipeline import RAGPipeline
-from src.config import ASK_CITY, DEFAULT_LLM, DEFAULT_EMBEDDING, DEFAULT_RERANKER, JUDGE_LLM
-from src.evaluation import hit_rate, is_hit, judge_agreement, judge_answers, summarize_verdicts
+from src.config import ASK_CITY, DEFAULT_LLM, DEFAULT_EMBEDDING, DEFAULT_RERANKER, JUDGE_LLM, RULE_VERSIONS
+from src.evaluation import cites_chunk_id, hit_rate, is_hit, judge_agreement, judge_answers, summarize_verdicts
 from src.fusion import rrf_fuse
 
 # name -> question files merged into one set (pick one with --eval-set)
@@ -152,7 +152,9 @@ def generate(system_fn, questions: list[dict], label: str = "answering") -> tupl
         print(f"  {label} {i}/{n}", end="\r", flush=True)
         model_answer, retrieved_per_question, city_used = system_fn(question)
         answers.append({**question, "expected_answer": reference_answer(question, city_used),
-                        "model_answer": model_answer, "city_used": city_used})
+                        "model_answer": model_answer, "city_used": city_used,
+                        "retrieved_ids": None if retrieved_per_question is None
+                        else [chunk["id"] for _, chunk in retrieved_per_question]})
         retrieved.append(retrieved_per_question)
     print()
     if all(r is None for r in retrieved):
@@ -234,6 +236,9 @@ def evaluate_retrieval(name: str, questions: list[dict], answers: list[dict], re
 def summarize_split(judged: list[dict]) -> dict:
     """Overall summary, plus answerable/unanswerable ones when items carry a section."""
     summary = summarize_verdicts(judged)
+    # Share of answers that cite chunk ids, which mean nothing to a traveller (prompt v6 targets it).
+    summary["cites_chunk_ids"] = (sum(cites_chunk_id(j.get("model_answer")) for j in judged) / len(judged)
+                                  if judged else None)
     if judged and all("section" in item for item in judged):
         summary["answerable"] = summarize_verdicts([j for j in judged if j["section"] is not None])
         summary["unanswerable"] = summarize_verdicts([j for j in judged if j["section"] is None])
@@ -316,6 +321,8 @@ def log_result(record: dict) -> None:
     agreement = record.get("judge_agreement") or {}
     if agreement.get("n"):
         line += f"  judge_agreement={agreement['agree']}/{agreement['n']}"
+    if record.get("cites_chunk_ids") is not None:
+        line += f"  cites_ids={fmt(record['cites_chunk_ids'])}"
     if "unanswerable" in record:
         line += (f"  | answerable acc={fmt(record['answerable']['accuracy'])}"
                  f"  unanswerable acc={fmt(record['unanswerable']['accuracy'])}")
@@ -348,6 +355,8 @@ def main() -> None:
     tuning.add_argument("--rerank-k-rrf", type=int, default=60, help="hybrid_rerank --rerank-fuse: RRF constant")
     tuning.add_argument("--rerank-weight", type=float, default=1.0,
                         help="hybrid_rerank --rerank-fuse: reranker's RRF weight, hybrid is 1.0")
+    tuning.add_argument("--rules", choices=sorted(RULE_VERSIONS), default="v5",
+                        help="answer prompt version (default v5); v6 also sends excerpts without chunk ids")
     tuning.add_argument("--tag", help="suffix for system names and files, e.g. krrf10")
     parser.add_argument("--judge-only", type=Path, nargs="+", metavar="ANSWERS_JSON",
                         help="re-judge saved answers files instead of generating")
@@ -381,8 +390,10 @@ def main() -> None:
     # name -> (pipeline, city_oracle, retriever kind)
     systems = {}
     for kind, retriever in retrievers.items():
-        plain = RAGPipeline(retriever=retriever, caller=caller, k=k)
-        detect = RAGPipeline(retriever=retriever, caller=caller, k=k, detect_city_flag=True, ask_city_flag=True)
+        rules = RULE_VERSIONS[args.rules]
+        plain = RAGPipeline(retriever=retriever, caller=caller, k=k, **rules)
+        detect = RAGPipeline(retriever=retriever, caller=caller, k=k, detect_city_flag=True, ask_city_flag=True,
+                             **rules)
         systems[kind] = (plain, False, kind)
         systems[f"{kind}_city_oracle"] = (plain, True, kind)
         systems[f"{kind}_city_detect"] = (detect, False, kind)
@@ -391,7 +402,7 @@ def main() -> None:
 
     questions = load_eval_set(DATA_FILES, args.limit)
     for name, (rag_pipeline, city_oracle, kind) in systems.items():
-        config = retriever_config(kind, retrievers[kind])
+        config = {**retriever_config(kind, retrievers[kind]), "rules": args.rules}
         if args.tag:
             name = f"{name}_{args.tag}"
         system_fn = lambda q, p=rag_pipeline, o=city_oracle: system_step(p, question=q, city_oracle=o)

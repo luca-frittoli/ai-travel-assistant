@@ -56,6 +56,19 @@ def is_refusal(answer: str) -> bool:
     return bool(text) and _REFUSAL_RE.fullmatch(text) is not None
 
 
+# A chunk id: City (one or more capitalised words) - 3-digit number, optional -part.
+_CHUNK_ID_ANYWHERE_RE = re.compile(r"\b[A-Z]\w*(?:[ -][A-Z]\w*)*-\d{3}(?:-\d+)?\b")
+
+
+def cites_chunk_id(answer: str) -> bool:
+    """True if the answer mentions a chunk id ("Milan-032", "Dublin-013-2").
+
+    Ids mean nothing to a traveller; prompt v6 tries to remove them. Bus numbers like
+    "A3247" or "S8" have no hyphen and are not ids.
+    """
+    return _CHUNK_ID_ANYWHERE_RE.search(answer or "") is not None
+
+
 def is_ask_city(answer: str) -> bool:
     """True if the answer is just ASK_CITY (same normalisation as is_refusal)."""
     return _normalise_refusal(answer) == _normalise_refusal(ASK_CITY)

@@ -10,6 +10,7 @@ from src.evaluation import (
     VERDICTS,
     hit_rate,
     is_hit,
+    cites_chunk_id,
     is_refusal,
     judge_agreement,
     judge_answers,
@@ -346,3 +347,23 @@ class TestJudgeAgreement:
 
     def test_error_verdict_disagrees(self):
         assert judge_agreement([labelled("Q", "A", "error")], [labelled("Q", "A", "incorrect")])["agree"] == 0
+
+
+class TestCitesChunkId:
+    @pytest.mark.parametrize("answer", [
+        "No, according to Copenhagen-048: Copenhagen>Drink: \"Unless you come...\"",
+        "Chunks used: Pamplona-000, Pamplona-008",
+        "No, and quote Dublin-013-2: the Dublin Pass does not cover it.",
+        "See San Sebastian-003 for details.",
+    ])
+    def test_answers_with_a_chunk_id(self, answer):
+        assert cites_chunk_id(answer)
+
+    @pytest.mark.parametrize("answer", [
+        "According to the guide's Eat section, try banitsa.",
+        "Take the A3247 bus, it runs every 15 minutes.",
+        "Trams 12 and 15 go there; a ticket is 30 kr.",
+        "The S-Bahn S1 and S8 take 40-50 minutes.",
+    ])
+    def test_answers_without_one(self, answer):
+        assert not cites_chunk_id(answer)

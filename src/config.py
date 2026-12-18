@@ -32,7 +32,7 @@ QUESTION_RULES_v1 = (
 # v5 of the 2026-12-08 prompt sweep (judged score 0.736 vs 0.653 for v2 on 72 questions),
 # without its "assume the city of the excerpts" line: questions that need a city are now
 # handled by RAGPipeline's ask_city_flag instead of a guess.
-QUESTION_RULES = (
+QUESTION_RULES_v5 = (
     "Answer the question using only the guide excerpts below, in under 50 words.\n"
     "If the excerpts answer the question, even partly, give that answer.\n"
     "If an excerpt explicitly says that something does not exist or is not allowed, answer no and quote it.\n"
@@ -40,6 +40,28 @@ QUESTION_RULES = (
     "Never add facts that are not in the excerpts.\n"
     "Guide excerpts:\n"
 )
+# v6: answers shouldn't cite chunk ids ("Milan-032: Milan>Do" means nothing to a
+# traveller). v5's "quote it" produced most of them (14 of 144 rules5 answers), so v6
+# asks for the reason instead and points to the guide section. It goes with excerpts
+# sent without ids (RAGPipeline excerpt_ids=False): a 3B model copies ids it can see.
+# Risk: quoting may be what grounded v5's "no" answers; compare v6 with v5 on eval and hard.
+QUESTION_RULES_v6 = (
+    "Answer the question using only the guide excerpts below, in under 50 words.\n"
+    "If the excerpts answer the question, even partly, give that answer.\n"
+    "If an excerpt explicitly says that something does not exist or is not allowed, answer no "
+    "and give the reason the excerpt gives.\n"
+    "Something the excerpts don't mention is not a no: then reply exactly 'Not in the guide.' and nothing else.\n"
+    "Never add facts that are not in the excerpts.\n"
+    "Each excerpt starts with its place in the guide (City>Section). To point to the source, "
+    "name the section, for example 'according to the guide's Eat section'.\n"
+    "Guide excerpts:\n"
+)
+QUESTION_RULES = QUESTION_RULES_v5   # default until v6 is validated (scripts/evaluate.py --rules v6)
+# RAGPipeline settings per prompt version: the rules and whether excerpts carry their chunk ids.
+RULE_VERSIONS = {
+    "v5": {"question_rules": QUESTION_RULES_v5, "excerpt_ids": True},
+    "v6": {"question_rules": QUESTION_RULES_v6, "excerpt_ids": False},
+}
 # The judge is a different, bigger model than the generator: a 3B model grading its
 # own answers agreed with hand labels only 59% of the time (Stage 6 audit, 2026-11-12).
 #

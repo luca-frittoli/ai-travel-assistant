@@ -1,10 +1,10 @@
 """Tests for the pure helpers in scripts/evaluate.py (no Ollama, no indexes needed)."""
 import json
 
-from scripts.evaluate import (EVAL_SET, SYSTEM_NAMES, hit_rates_at, hit_rates_by_category, judged_path,
+from scripts.evaluate import (EVAL_SET, SYSTEM_NAMES, generate, summarize_split, hit_rates_at, hit_rates_by_category, judged_path,
                               load_eval_set, reference_answer, retriever_config, run_stem)
 from src.BM25Retriever import BM25Retriever
-from src.config import ASK_CITY, DEFAULT_EMBEDDING
+from src.config import ASK_CITY, DEFAULT_EMBEDDING, RULE_VERSIONS
 from src.HybridRetriever import HybridRetriever
 from src.RerankingRetriever import RerankingRetriever
 
@@ -150,3 +150,35 @@ class TestReferenceAnswer:
     def test_other_questions_keep_their_answer(self):
         q = {"question": "Is there beer in Munich?", "expected_answer": "Yes."}
         assert reference_answer(q, city_used=None) == "Yes."
+
+
+class TestGenerate:
+    QUESTION = {"question": "Q?", "expected_answer": "A.", "city": "Milan", "section": "Do"}
+
+    def test_logs_the_retrieved_chunk_ids_with_each_answer(self):
+        # Evaluation reads the chunks from here, so answers don't need to cite ids.
+        retrieved = [(0.9, {"id": "Milan-032"}), (0.5, {"id": "Milan-001-2"})]
+        answers, _ = generate(lambda q: ("An answer.", retrieved, "Milan"), [self.QUESTION])
+        assert answers[0]["retrieved_ids"] == ["Milan-032", "Milan-001-2"]
+
+    def test_no_ids_for_systems_without_retrieval(self):
+        answers, retrieved = generate(lambda q: ("An answer.", None, None), [self.QUESTION])
+        assert answers[0]["retrieved_ids"] is None
+        assert retrieved is None
+
+
+class TestRuleVersions:
+    def test_v5_sends_ids_and_v6_does_not(self):
+        assert RULE_VERSIONS["v5"]["excerpt_ids"] is True
+        assert RULE_VERSIONS["v6"]["excerpt_ids"] is False
+
+    def test_v6_no_longer_asks_to_quote(self):
+        assert "quote" not in RULE_VERSIONS["v6"]["question_rules"].lower()
+
+
+class TestSummarizeSplit:
+    def test_logs_the_share_of_answers_citing_chunk_ids(self):
+        judged = [{"verdict": "correct", "model_answer": "According to Milan-032: Milan>Do, yes."},
+                  {"verdict": "correct", "model_answer": "Yes, see the guide's Do section."},
+                  {"verdict": "incorrect", "model_answer": None}]
+        assert summarize_split(judged)["cites_chunk_ids"] == 1 / 3
