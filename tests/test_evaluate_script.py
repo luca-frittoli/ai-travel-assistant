@@ -175,6 +175,12 @@ class TestRuleVersions:
     def test_v6_no_longer_asks_to_quote(self):
         assert "quote" not in RULE_VERSIONS["v6"]["question_rules"].lower()
 
+    def test_v7_is_v6_without_the_section_line(self):
+        v6 = RULE_VERSIONS["v6"]["question_rules"].splitlines()
+        v7 = RULE_VERSIONS["v7"]["question_rules"].splitlines()
+        assert [line for line in v6 if "section" not in line.lower()] == v7
+        assert RULE_VERSIONS["v7"]["excerpt_ids"] is False
+
 
 class TestSummarizeSplit:
     def test_logs_the_share_of_answers_citing_chunk_ids(self):

@@ -56,11 +56,25 @@ QUESTION_RULES_v6 = (
     "name the section, for example 'according to the guide's Eat section'.\n"
     "Guide excerpts:\n"
 )
-QUESTION_RULES = QUESTION_RULES_v5   # default until v6 is validated (scripts/evaluate.py --rules v6)
+# v7: v6 without the section-citation line. Ids left v6's answers because the excerpts
+# no longer carry them; the citation line only added problems (2026-12-18 run): almost
+# every answer opened with "According to the guide's X section", sometimes naming the
+# wrong section, and refusals got a section tacked on after "Not in the guide.".
+QUESTION_RULES_v7 = (
+    "Answer the question using only the guide excerpts below, in under 50 words.\n"
+    "If the excerpts answer the question, even partly, give that answer.\n"
+    "If an excerpt explicitly says that something does not exist or is not allowed, answer no "
+    "and give the reason the excerpt gives.\n"
+    "Something the excerpts don't mention is not a no: then reply exactly 'Not in the guide.' and nothing else.\n"
+    "Never add facts that are not in the excerpts.\n"
+    "Guide excerpts:\n"
+)
+QUESTION_RULES = QUESTION_RULES_v5   # default until v6/v7 is validated (scripts/evaluate.py --rules v7)
 # RAGPipeline settings per prompt version: the rules and whether excerpts carry their chunk ids.
 RULE_VERSIONS = {
     "v5": {"question_rules": QUESTION_RULES_v5, "excerpt_ids": True},
     "v6": {"question_rules": QUESTION_RULES_v6, "excerpt_ids": False},
+    "v7": {"question_rules": QUESTION_RULES_v7, "excerpt_ids": False},
 }
 # The judge is a different, bigger model than the generator: a 3B model grading its
 # own answers agreed with hand labels only 59% of the time (Stage 6 audit, 2026-11-12).

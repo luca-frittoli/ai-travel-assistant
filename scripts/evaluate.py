@@ -356,7 +356,7 @@ def main() -> None:
     tuning.add_argument("--rerank-weight", type=float, default=1.0,
                         help="hybrid_rerank --rerank-fuse: reranker's RRF weight, hybrid is 1.0")
     tuning.add_argument("--rules", choices=sorted(RULE_VERSIONS), default="v5",
-                        help="answer prompt version (default v5); v6 also sends excerpts without chunk ids")
+                        help="answer prompt version (default v5); v6 and v7 also send excerpts without chunk ids")
     tuning.add_argument("--tag", help="suffix for system names and files, e.g. krrf10")
     parser.add_argument("--judge-only", type=Path, nargs="+", metavar="ANSWERS_JSON",
                         help="re-judge saved answers files instead of generating")
