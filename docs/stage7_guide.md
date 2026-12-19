@@ -1,8 +1,127 @@
 # Stage 7 guide: improvements
 
-Notes on where Stage 7 stands (updated 2026-12-13), what to do next, and how each
+Notes on where Stage 7 stands (updated 2026-12-18), what to do next, and how each
 improvement works. The first version of this guide was written on 2026-11-29; its
 explanations of hybrid search and reranking are kept below as reference.
+
+## Notes from 2026-12-18
+
+Steps 2 (judge) and 4 (prompt v6) of the recommended order below were worked on today.
+Step 3 (more questions) got a first batch.
+
+### The judge (`JUDGE_RULES`, commits 3a6bb90 and 019ba54)
+
+- **Why it disagreed.** On 55 answers that have both a hand label and a saved judge
+  verdict, the old rules agreed 40 times (73%). The misses fell into three patterns:
+  - The judge counted every clause of the reference as required. You grade an answer
+    correct when the direct answer is right (Cricova: "no, same-day tours have no
+    tasting" is enough).
+  - It missed wrong statements that you mark down: an answer that opens with "No," and
+    then gives the €70 fixed fare, "Not a museum", the Lisbon answer that contradicts
+    itself.
+  - "No, it's not explicitly stated in the guide…" was read as an answer, not a refusal.
+- **What changed.**
+  - Step 2 of the rules defines the *main point*: the direct answer to what is asked,
+    one per part of a multi-part question. Missing supporting details is fine. Partial
+    means the main point is right but something else is wrong (a false claim, a
+    contradiction), or one part is missing or wrong, or only some items of a list are
+    named. A detail is wrong only if it contradicts the reference or is clearly false,
+    not because the reference doesn't mention it.
+  - "What is X?" needs the kind of thing (a sculpture by Jeff Koons), not only its
+    name: "Puppy." alone is partial. The Krakow example ("what is it called?") still
+    covers name-only questions.
+  - Four new examples, all with cities outside the guide set (Budapest, Vienna, Berlin,
+    Chicago).
+  - `is_refusal` now catches "No, it's not (explicitly) stated/mentioned in the guide…".
+- **Labels fixed.** Munich industries (entry 187) and Copenhagen beer (entry 215) are now
+  partial, in line with similar answers. "Puppy." stays partial on purpose.
+- **Results.**
+  - On the dev set (the 15 disagreements plus 15 answers the judge already got right),
+    the new rules agree 24/30, against 15/30 for the old ones.
+  - On the 53 re-judged `hybrid_rerank_city_detect` v5 answers, the new rules agree
+    42/53 (79%), against 40/53 for the old ones. This is not a held-out test: the dev
+    set was taken from these answers.
+  - Agreement is now on a plateau around 80%. A change of ±1 on 30 answers is judge
+    noise (the same answer can flip between runs), so more tuning on the dev set would
+    mostly fit the prompt to it.
+- **Still to do: the held-out check.** Judge all 213 judge-graded hand labels with the
+  old rules (from 31fa8c1) and the new ones, and compare agreement. 158 of those answers
+  were never looked at while tuning. It takes about 3.5 hours per prompt on this
+  machine (CPU only, about 60 s per verdict), so run it overnight.
+
+### Are there enough questions?
+
+- **For prompt changes like v6, yes.** Its main measure (answers citing chunk ids) is a
+  count, not a judge verdict, and large score losses would still show.
+- **For choosing hybrid vs hybrid + rerank on answer score, no.** On the 72 questions
+  both systems answered, they got the same verdict on 57. Of the 15 where they differ,
+  the reranker is better on 9 and hybrid on 6, which is coin-flip territory. To show
+  that one system wins 65% of the questions where they differ, you need about 85 such
+  questions: around 400 questions in all.
+- **So decide mostly on retrieval.** Aim for about 30 answerable hard and 30 exact-name
+  questions, compare hit@3 (seconds, no judge), and use answer scores only to check
+  that the reranker doesn't make answers worse. If scores stay within noise, the two
+  systems are about equal for users, and the choice comes down to retrieval quality
+  versus the reranker's speed cost.
+
+### Writing exact-name questions
+
+- **Put the name in the question.** Retrieval only sees the question: the set tests that
+  a rare string finds the chunk containing it. A name only in the expected answer tests
+  meaning, which the hard and eval sets already cover.
+- **Use the guide's exact spelling.** "Merriot" for Merrion Square matched nothing.
+- **Prefer names that appear in few chunks.** "Merrion" appears in 13 Dublin chunks,
+  mostly addresses, so it makes a weak test.
+- **Keep the rest of the question plain.** "What are Mehrfahrtkarten?" is hard for dense
+  search. Adding "punch cards" would let dense search find the chunk without the name.
+- **Leave the city out when the name is unique enough.** Questions are not skipped for
+  having no city: the pipeline asks for the city only when `needs_city()` is true, and
+  that requires wording like "here", "in town", "the airport" or "the city centre".
+  Without a city, retrieval searches every city, which is where exact names matter. The
+  questions that separate the systems (A3247, Mehrfahrtkarten, Bucherer) name no city;
+  "What is the Borsa Italiana in Milan?" is found at rank 1 by every system, because
+  city detection leaves one Milan chunk with that name.
+- **Make sure the answer needs the chunk**, not something guessable from the name
+  ("artisanal" for gelato artigianale; "without industrial processing" needs the guide).
+- **Check the `section`.** It must be the top-level section the answer is in (Borsa
+  Italiana is in `Intro`, gelato in `Eat`). Retrieval is scored on it, and the schema
+  test only covers `sample_questions*.json`.
+- **Check new questions** with `--retrieval-only` before a full run.
+
+### Prompt v6 (`--rules v6`, commit fab5998)
+
+- **What changed.** Excerpts go to the model without chunk ids (`RAGPipeline
+  excerpt_ids=False`). "Answer no and quote it" became "answer no and give the reason
+  the excerpt gives". A new line asks to name the guide section when pointing to the
+  source. Each answer now logs its `retrieved_ids`, and each run logs `cites_chunk_ids`,
+  the share of answers that cite a chunk id.
+- **Results** (`hybrid_rerank_city_detect`, new judge for both versions, shared
+  questions only):
+
+  | Set | v5 score | v6 score | Correct v5 → v6 | Answers citing ids v5 → v6 |
+  |---|---|---|---|---|
+  | eval (48) | 0.760 | 0.719 | 31 → 30 | 5 → 0 |
+  | hard (24) | 0.812 | 0.771 | 18 → 18 | 0 → 0 |
+
+- **Ids are gone.** The score drop is within noise, but the losses have a pattern:
+  - "no" questions got worse, the risk expected from dropping "quote it". Malpensa fare
+    and Bilbao surfing became "Not in the guide.", and San Fermín lost its "no".
+  - The section line is over-applied. Almost every answer opens with "According to the
+    guide's X section", often with the full path; sometimes the section is wrong
+    ("Section 2 (Get around>On foot)" for the Puppy sculpture), and once it was the
+    whole answer. It also breaks refusals: "Not in the guide. According to the guide's
+    'Stay safe' section, …".
+  - Gains: Copenhagen beer (right reason instead of the currency quote), Bilbao by car,
+    the Malpensa €70 answer without the wrong "No", Puppy, Sofia.
+- **Next: v7 = v6 without the section line.** Removing ids from the excerpts is what
+  got ids to 0, so the citation instruction isn't needed for that, and it causes most of
+  the new problems. v5 is already judged with the new rules to compare against.
+- **Refusal gap.** "According to the guide's Pamplona section, no, there is no mention
+  of Ernest Hemingway living in Pamplona." is a refusal that `is_refusal` misses (it
+  doesn't allow a lead-in), so the judge graded it incorrect on an unanswerable
+  question.
+- **Files.** The old-judge v5 verdicts are kept in `out/old_judge/`;
+  `out/judged_*rules5*` now hold new-judge verdicts. v5 is still the default prompt.
 
 ## Done since 2026-11-29
 
