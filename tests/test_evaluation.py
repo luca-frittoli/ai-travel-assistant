@@ -247,6 +247,26 @@ class TestIsRefusal:
     def test_paraphrased_refusal(self, answer):
         assert is_refusal(answer)
 
+    # v6 answers name the guide section first; the lead-in adds nothing, so these are refusals.
+    @pytest.mark.parametrize("answer", [
+        "According to the guide's Pamplona section, no, there is no mention of Ernest "
+        "Hemingway living in Pamplona.",
+        "According to the guide's 'Pamplona>Understand' section, there is no information about surfing.",
+        "According to the guide, the excerpts do not mention a 24-hour pass.",
+        "According to the guide’s Eat section, not in the guide.",
+    ])
+    def test_refusal_after_a_section_lead_in(self, answer):
+        assert is_refusal(answer)
+
+    # A lead-in followed by an answer, or a refusal followed by more text, stays with the judge.
+    @pytest.mark.parametrize("answer", [
+        "According to the guide's Eat section, gelato costs €3.",
+        "According to the guide's Do section, no, you can't swim in the canals.",
+        "Not in the guide. According to the guide's 'Stay safe' section, pickpockets are common.",
+    ])
+    def test_section_lead_in_with_content_is_not_a_refusal(self, answer):
+        assert not is_refusal(answer)
+
     # A refusal followed only by the chunks it looked at is still a refusal.
     @pytest.mark.parametrize("answer", [
         "Not in the guide. Milan-032: Milan>Do",
