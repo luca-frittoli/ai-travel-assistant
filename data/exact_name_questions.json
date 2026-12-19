@@ -82,5 +82,33 @@
     "city": "Chisinau",
     "section": "Get in",
     "category": "exact_name"
+  },
+  {
+    "question": "Do international buses depart from Tsentralna Avtogara?",
+    "expected_answer": "Yes, Sofia's Central Bus Station serves national and international routes, but mostly national ones.",
+    "city": "Sofia",
+    "section": "Get in",
+    "category": "exact_name"
+  },
+  {
+    "question": "What is a katma?",
+    "expected_answer": "It's a big pancake filled with cheese, ham, jam or chocolate.",
+    "city": "Sofia",
+    "section": "Eat",
+    "category": "exact_name"
+  },
+  {
+    "question": "What is the txupinazo and why is it important?",
+    "expected_answer": "It's a traditional rocket fired from Pamplona's town hall on the 6th of July. It marks the beginning of the Festival of San Fermín",
+    "city": "Pamplona",
+    "section": "Do",
+    "category": "exact_name"
+  },
+  {
+    "question": "Where can I find the clarete and what else should I try?",
+    "expected_answer": "Every bar in Pamplona serves Navarra wine as \"tinto\" (red wine) or as \"clarete\" or \"rosado\" (rosé wine). You should also try the Patxaran liquor and the Sangria.",
+    "city": "Pamplona",
+    "section": "Drink",
+    "category": "exact_name"
   }
 ]
