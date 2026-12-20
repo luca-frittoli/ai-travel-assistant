@@ -8,8 +8,8 @@ Run (needs Ollama):
     python -m scripts.evaluate --retrieval-only                 # hit@3 / hit@10 only, no LLM calls
     python -m scripts.evaluate --eval-set exact --retrieval-only  # another question set (see EVAL_SETS)
     python -m scripts.evaluate --systems hybrid hybrid_city_detect  # only some systems (see SYSTEM_NAMES)
-    python -m scripts.evaluate --retrieval-only --k-rrf 10 --tag krrf10  # a tuning experiment
-    python -m scripts.evaluate --retrieval-only --systems hybrid hybrid_rerank --rerank-model BAAI/bge-reranker-base
+    python -m scripts.evaluate --retrieval-only --k-rrf 60 --tag krrf60  # a tuning experiment
+    python -m scripts.evaluate --retrieval-only --systems hybrid hybrid_rerank --rerank-model Xenova/ms-marco-MiniLM-L-6-v2
 
 Design notes:
 - Retrieve once per question and reuse the result: hit rate is measured on the
@@ -38,8 +38,11 @@ Design notes:
   told apart. Runs before Stage 7 hybrid search were named rag_sections_max_len*
   (= dense) or rag_hybrid* (= dense, before the chunking rename).
 - A full run (LLM + judge) takes ~20 min per system: pick a few with --systems.
-- Tuning options (--k-rrf, --bm25-weight, --bm25-epsilon, --drop-question-words) are
-  logged with each record. --tag adds a suffix to the system names (hybrid_krrf10),
+- Tuning options (--k-rrf, --bm25-weight, --bm25-epsilon, --[no-]drop-question-words) are
+  logged with each record. Their defaults are the Stage 7 choice (k_rrf 10, question
+  words dropped, bge-reranker-base); before 2026-12-20 the tuned values had to be
+  passed as flags, and runs that didn't (the 12-19/12-20 rules7 runs) used k_rrf 60,
+  no stopwords and MiniLM. --tag adds a suffix to the system names (hybrid_krrf10),
   so an experiment's per-question files don't overwrite the baseline's.
 - _city_detect systems also ask for the city (ASK_CITY) when the question needs one
   ("here", "in town") and none was detected. Questions flagged "needs_city" then expect
@@ -342,10 +345,11 @@ def main() -> None:
                         help=f"systems to run (default: all): {', '.join(SYSTEM_NAMES)}")
     parser.add_argument("--retrieval-only", action="store_true", help="only evaluate the retrieval of chunks")
     tuning = parser.add_argument_group("tuning (logged with each record)")
-    tuning.add_argument("--k-rrf", type=int, default=60, help="hybrid: RRF constant (default 60)")
+    tuning.add_argument("--k-rrf", type=int, default=10, help="hybrid: RRF constant (default 10)")
     tuning.add_argument("--bm25-weight", type=float, default=1.0, help="hybrid: BM25's RRF weight, dense is 1.0")
     tuning.add_argument("--bm25-epsilon", type=float, default=0.25, help="BM25 IDF floor (default 0.25)")
-    tuning.add_argument("--drop-question-words", action="store_true", help="BM25: drop QUESTION_WORDS from queries")
+    tuning.add_argument("--drop-question-words", action=argparse.BooleanOptionalAction, default=True,
+                        help="BM25: drop QUESTION_WORDS from queries (default on; --no-drop-question-words keeps them)")
     tuning.add_argument("--rerank-model", default=DEFAULT_RERANKER,
                         help=f"hybrid_rerank: cross-encoder (default {DEFAULT_RERANKER})")
     tuning.add_argument("--rerank-candidates", type=int, default=20,

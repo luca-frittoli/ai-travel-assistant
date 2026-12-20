@@ -181,4 +181,5 @@ JUDGE_RULES = (
     '("correct", "partial" or "incorrect").'
 )
 
-DEFAULT_RERANKER = 'Xenova/ms-marco-MiniLM-L-6-v2'
+# Stage 7 choice: fixes the exact-name set (1.00 vs 0.88 for MiniLM) without hurting hard or eval.
+DEFAULT_RERANKER = 'BAAI/bge-reranker-base'
