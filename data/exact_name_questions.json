@@ -63,6 +63,13 @@
     "category": "exact_name"
   },
   {
+    "question": "What's Donnybrook famous for?",
+    "expected_answer": "It's best known for Donnybrook Fair, founded in 1204 and lasting until 1855 by which time it was a byword for drunkenness, fighting and hasty marriages.",
+    "city": "Dublin",
+    "section": "See",
+    "category": "exact_name"
+  },
+  {
     "question": "What are Mehrfahrtkarten?",
     "expected_answer": "Punch cards for public transport: six rides for the price of five.",
     "city": "Zurich",
@@ -81,6 +88,13 @@
     "expected_answer": "On Bahnhofstrasse; its window shows very expensive watches (around Fr. 25,000).",
     "city": "Zurich",
     "section": "Buy",
+    "category": "exact_name"
+  },
+  {
+    "question": "Can I walk from Bellevue to Tiefenbrunnen?",
+    "expected_answer": "Yes, there is a boardwalk that goes for about three kilometers along the lake from Bellevue towards Tiefenbrunnen.",
+    "city": "Zurich",
+    "section": "See",
     "category": "exact_name"
   },
   {
@@ -109,6 +123,13 @@
     "expected_answer": "A quality mark for gelaterias that make their own ice cream without industrial processing (artisanal ice cream). Yes, look for the mark at gelaterias in Milan.",
     "city": "Milan",
     "section": "Eat",
+    "category": "exact_name"
+  },
+  {
+    "question": "What is Corso Vercelli famous for?",
+    "expected_answer": "It's one of the shopping districts in Milan where people can buy beautiful pieces at reasonable prices.",
+    "city": "Milan",
+    "section": "Buy",
     "category": "exact_name"
   },
   {
@@ -144,6 +165,13 @@
     "expected_answer": "It's a big pancake filled with cheese, ham, jam or chocolate.",
     "city": "Sofia",
     "section": "Eat",
+    "category": "exact_name"
+  },
+  {
+    "question": "What is Studentski grad and what is it known for?",
+    "expected_answer": "A neighbourhood in Sofia with the university dorms; it's one of the city's two main nightlife areas and has Sofia's largest discos.",
+    "city": "Sofia",
+    "section": "Drink",
     "category": "exact_name"
   },
   {
