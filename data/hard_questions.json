@@ -141,6 +141,27 @@
     "category": "alias"
   },
   {
+    "question": "Can I take a train or metro from the airport into Baile Átha Cliath?",
+    "expected_answer": "No, there is no rail or metro link; options are buses (e.g. Aircoach 700, €10, about 30 min, or Dublin Express) or a taxi (about €34-40).",
+    "city": "Dublin",
+    "section": "Get in",
+    "category": "alias"
+  },
+  {
+    "question": "Which train takes me up to the hill with the 360-degree viewing tower above Zurigo, and how long does it take?",
+    "expected_answer": "The Uetliberg: take the S10 from the SZU part of Zurich main station (HB), about 20 minutes (or hike up).",
+    "city": "Zurich",
+    "section": "Do",
+    "category": "alias"
+  },
+  {
+    "question": "I want to try the white breakfast sausage in Monaco di Baviera. Until what time of day is it served?",
+    "expected_answer": "Weißwurst is served until noon (and not a second later), traditionally with Weissbier.",
+    "city": "Munich",
+    "section": "Eat",
+    "category": "alias"
+  },
+  {
     "question": "Do I need to cover my shoulders and knees to visit the Duomo di Milano?",
     "expected_answer": "Not in the guide.",
     "city": "Milan",
