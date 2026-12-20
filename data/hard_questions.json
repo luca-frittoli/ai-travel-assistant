@@ -183,6 +183,13 @@
     "category": "multi_city"
   },
   {
+    "question": "I'm on the train from Milan to Zurich. Once I arrive at the Hauptbahnhof, how can I get to Zurich's suburbs?",
+    "expected_answer": "The 'S-Bahn' is Zurich's convenient and fast suburban rail system which covers nearly all suburbs of Zurich and beyond. All lines except the rural ones pass through the Hauptbahnhof.",
+    "city": "Zurich",
+    "section": "Get around",
+    "category": "multi_city"
+  },
+  {
     "question": "I'm flying from Milan to Bulgaria. What are the best traditional foods in Sofia?",
     "expected_answer": "Traditional Bulgarian bakeries offer banitsa, katma, and other kinds of pastry with ayran or boza.",
     "city": "Sofia",
@@ -194,6 +201,13 @@
     "expected_answer": "Not in Bilbao itself, but nearby Mundaka is a famous surf spot.",
     "city": "Bilbao",
     "section": "Go next",
+    "category": "multi_city"
+  },
+  {
+    "question": "How can I get from Bilbao to Pamplona?",
+    "expected_answer": "The cheapest way is by bus. Otherwise, you can hire a car: the drive lasts around 2 hours.",
+    "city": "Pamplona",
+    "section": "Get in",
     "category": "multi_city"
   }
 ]

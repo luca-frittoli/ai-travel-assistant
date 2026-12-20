@@ -14,6 +14,27 @@
     "category": "exact_name"
   },
   {
+    "question": "Where can I moor a small sailboat near Estação Marítima de Santa Apolónia?",
+    "expected_answer": "Estação Marítima de Santa Apolónia is a cruise terminal. For smaller boats, the Port of Lisbon operates four marinas - Alcantara, Belem, Bom Successo and Santo Amaro - and there is also the separately run Marina Parque de Nações.",
+    "city": "Lisbon",
+    "section": "Get in",
+    "category": "exact_name"
+  },
+  {
+    "question": "Can I get to Campo Ourique by public transport?",
+    "expected_answer": "Yes, tram 28 (28E) runs to Campo Ourique.",
+    "city": "Lisbon",
+    "section": "Get around",
+    "category": "exact_name"
+  },
+  {
+    "question": "Which line of the Metropolitano de Lisboa serves the airport?",
+    "expected_answer": "The red line (Vermelha), which starts directly at Lisbon Airport and stops at Oriente.",
+    "city": "Lisbon",
+    "section": "Get around",
+    "category": "exact_name"
+  },
+  {
     "question": "Where can I eat a vegetarian Züri-Gschnätzlets?",
     "expected_answer": "At Hiltl, the first vegetarian-only restaurant in Europe, which serves vegetarian/vegan versions of Swiss dishes like Züri-Gschnätzlets.",
     "city": "Zurich",
@@ -32,6 +53,13 @@
     "expected_answer": "It's on the south bank of the Liffey.",
     "city": "Dublin",
     "section": "Understand",
+    "category": "exact_name"
+  },
+  {
+    "question": "Where was the Oireachtas based in 1922?",
+    "expected_answer": "The Oireachtas, the Irish bi-cameral parliament, was temporarily based in Leinster House from 1922.",
+    "city": "Dublin",
+    "section": "See",
     "category": "exact_name"
   },
   {
@@ -63,6 +91,13 @@
     "category": "exact_name"
   },
   {
+    "question": "What are the Bizkaibus and how can I spot them?",
+    "expected_answer": "Bizkaibus are buses operating outside Bilbao city limits. They are generally green in colour with four digit service numbers.",
+    "city": "Bilbao",
+    "section": "Get around",
+    "category": "exact_name"
+  },
+  {
     "question": "What is the Borsa Italiana in Milan?",
     "expected_answer": "A stock exchange: Milan is the main financial city in Italy.",
     "city": "Milan",
@@ -81,6 +116,20 @@
     "expected_answer": "Moldovan railways have trains going to Ukraine, Romania, and to the rest of Europe.",
     "city": "Chisinau",
     "section": "Get in",
+    "category": "exact_name"
+  },
+  {
+    "question": "What is Mamaliga and which cheese is recommended for it?",
+    "expected_answer": "Mamaliga is a corn polenta; the harder, saltier brînza is recommended for it.",
+    "city": "Chisinau",
+    "section": "Eat",
+    "category": "exact_name"
+  },
+  {
+    "question": "What are the langos sold at Piata Centrala?",
+    "expected_answer": "A classic fast food: fried dough with potatoes (cartofi), cheese (brînza), cabbage (varza) or liver (ficat), made in a bakery near the market and sold from glass wheel carts.",
+    "city": "Chisinau",
+    "section": "Eat",
     "category": "exact_name"
   },
   {
@@ -109,6 +158,27 @@
     "expected_answer": "Every bar in Pamplona serves Navarra wine as \"tinto\" (red wine) or as \"clarete\" or \"rosado\" (rosé wine). You should also try the Patxaran liquor and the Sangria.",
     "city": "Pamplona",
     "section": "Drink",
+    "category": "exact_name"
+  },
+  {
+    "question": "Which airport is on the island of Amager?",
+    "expected_answer": "Copenhagen Airport (CPH IATA), the hub of SAS - Scandinavian Airlines.",
+    "city": "Copenhagen",
+    "section": "Get in",
+    "category": "exact_name"
+  },
+  {
+    "question": "Which cities does the Øresundstog connect?",
+    "expected_answer": "The Øresundstog trains depart from various towns in Southern Sweden, pass by Lund and Malmö, then cross the Øresund bridge to Copenhagen, with a stop at the airport.",
+    "city": "Copenhagen",
+    "section": "Get in",
+    "category": "exact_name"
+  },
+  {
+    "question": "What means of transport connects Færgeterminal Søndre Frihavn to Norway?",
+    "expected_answer": "The Go Nordic Cruiseline to Oslo, Norway, with daily departures.",
+    "city": "Copenhagen",
+    "section": "Get in",
     "category": "exact_name"
   }
 ]
