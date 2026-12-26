@@ -1,8 +1,95 @@
 # Stage 7 guide: improvements
 
-Notes on where Stage 7 stands (updated 2026-12-18), what to do next, and how each
+Notes on where Stage 7 stands (updated 2026-12-20), what to do next, and how each
 improvement works. The first version of this guide was written on 2026-11-29; its
 explanations of hybrid search and reranking are kept below as reference.
+
+## Notes from 2026-12-20
+
+Step 3 (more questions) is done, and prompt v7 was run on all three sets for both
+systems.
+
+### Question sets
+
+- **Sizes.** `exact` has 30 questions, `hard` 32 (30 answerable). Both reach the ~30
+  target from "Are there enough questions?" below.
+- **New hard questions.** Two multi_city ones (Zurich S-Bahn, Bilbao → Pamplona) and
+  three alias ones made from `sample_questions_claude.json` with the city renamed:
+  Baile Átha Cliath (Dublin airport train), Zurigo (Uetliberg), Monaco di Baviera
+  (Weißwurst). Dublin and Zurich had no alias question before.
+- **Lessons from reviewing the exact-name questions** (add to the list in "Writing
+  exact-name questions"):
+  - The expected answer must say only what the guide says. "No, you can't dock at the
+    cruise terminal" was an inference; under v7's "something not mentioned is not a no"
+    a correct model would refuse.
+  - When the guide contradicts itself (tram 28 runs Graça → Campo Ourique in one
+    paragraph, Campo Ourique → Martim Moniz in another), write an answer that fits both.
+  - A broad question on a common name ("What's on Amager?", 15 chunks) has many right
+    answers; narrow it. But words like "airport" in the question let dense search find
+    the chunk without the name, so the question stops separating systems.
+  - Hit@3 only checks the section. An answer spread over two chunks (Pamplona bus + car,
+    Studentski grad nightlife + discos) can be a hit and still come out partial.
+  - A question whose answer is in two sections (Lisbon red line: Get in and Get around)
+    is scored as a miss when only the other section's chunk is retrieved.
+
+### Retrieval defaults (commit 54622c9)
+
+- **The tuned settings are now the defaults** of `scripts.evaluate`: `--k-rrf 10`,
+  question words dropped (`--no-drop-question-words` keeps them), and
+  `DEFAULT_RERANKER = BAAI/bge-reranker-base` in `src/config.py`. Before, they had to be
+  passed as flags. `HybridRetriever` and `RerankingRetriever` still default to
+  `k_rrf=60` when built in code.
+- **Why it mattered.** All v5 and v6 runs passed the flags; the first v7 runs
+  (2026-12-19 and the first one on 2026-12-20) didn't, so they used k_rrf 60, no
+  stopwords and MiniLM. Some of their "regressions" were the right chunk not being
+  retrieved (Chisinau langos, Dublin buses). Those files are kept in
+  `out/v7_default_retrieval/` and shouldn't be compared with anything. Before comparing
+  runs, check `k_rrf`, `bm25.query_stopwords` and `reranker` in `out/hard_results.jsonl`.
+
+### Prompt v7 (`--rules v7 --tag rules7`, tuned retrieval, new judge)
+
+- **Hybrid v5 re-judged.** `hybrid_city_detect` v5 verdicts were from before the new
+  judge; they are now re-judged (eval 0.812 → 0.781, hard 0.750 → 0.688). Old verdicts
+  are in `out/old_judge/`. Both systems' v5 now use the new judge.
+- **Scores:**
+
+  | Set | hybrid | rerank |
+  |---|---|---|
+  | exact (30) | 0.750 | 0.817 |
+  | hard (32) | 0.609 | 0.625 |
+  | eval (48) | 0.719 | 0.792 |
+
+  No answer cites a chunk id (hybrid v5 did in 17% of eval answers).
+- **v5 → v7, shared questions, judge:** hybrid eval 0.781 → 0.719, hard (24)
+  0.688 → 0.688; rerank eval 0.760 → 0.792, hard 0.812 → 0.750.
+- **Hand check of the 28 changed verdicts** (your grading standard):
+  - About 12 are judge noise: similar answers graded differently, mostly true extras
+    marked partial (Fado singer's black dress, contactless payment on the Bilbao bus,
+    "not allowed but tolerated" for beer on the Copenhagen metro, which is the
+    reference itself).
+  - By hand, v5 and v7 are about even: hybrid eval 8 → 7.5 points on its changed
+    questions, hybrid hard 1.5 → 1.5, rerank eval 5 → 8, rerank hard 5.5 → 4.
+  - Real gains: fewer "No," + yes-fact contradictions (Malpensa on eval, Lisbon pass),
+    fewer refusals on answerable questions (Sofia fast food, Munich beer), no ids.
+  - Real losses: "No" on the Duomo question, which the guide doesn't cover (both systems
+    on hard), against v7's own rule; rerank says Malpensa has no fixed fare although the
+    €70 chunk was retrieved; hybrid says "Corso Vercelli is the longest shopping street";
+    a garbled Copenhagen metro route; only S8 for the Munich airport S-Bahn.
+- **Refusal gap.** `is_refusal` misses "No, the guide excerpts do not (explicitly) state
+  that …", so the hybrid eval Duomo answer, a correct refusal, was graded incorrect.
+- **Hybrid vs rerank.** Rerank is ahead on all three sets (110 answers: about 0.75 vs
+  0.70), but by a few answers per set: not enough by the standard in "Are there enough
+  questions?". On retrieval they are tied except on `exact`. The new Dublin alias
+  question is one where rerank drops the right chunk out of the top 3.
+
+### Next
+
+1. Fix `is_refusal` for "the guide excerpts do not (explicitly) state …" and re-judge the
+   rules7 files with `--judge-only`.
+2. Decide whether v7 becomes the default prompt (it removes ids at no net cost by hand;
+   its weak spot is still "no"-type questions).
+3. Choose hybrid or rerank, weighing rerank's small lead against its speed cost.
+4. The held-out judge check (213 hand-labelled answers) is still pending.
 
 ## Notes from 2026-12-18
 
