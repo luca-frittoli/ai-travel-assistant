@@ -82,7 +82,7 @@ QUESTION_RULES = RULE_VERSIONS[DEFAULT_RULES]["question_rules"]
 EXCERPT_IDS = RULE_VERSIONS[DEFAULT_RULES]["excerpt_ids"]
 
 # None of these questions are in the eval sets, or the scores would be inflated.
-# The queries end with the guide section that fits, because chunks start with "City>Section".
+# The queries end with the guide section, if one clearly fits, because chunks start with "City>Section".
 REWRITE_EXAMPLES = (
     # Two cities: the one they are going to, not the one they come from.
     "Question: I'm flying from Dublin to Lisbon. Where should I stay?\n"
@@ -93,6 +93,9 @@ REWRITE_EXAMPLES = (
     # No city, but a local name gives it away. The name is copied as written.
     "Question: Is Navigli fun in the evening?\n"
     '{"city": "Milan", "query": "Navigli evening nightlife Drink"}\n'
+    # A name it can't know (this one is made up): no guess, and no section, since it could be anything.
+    "Question: What is Casa Verdejo?\n"
+    '{"city": "unknown", "query": "Casa Verdejo"}\n'
     # Loose wording turned into search words.
     "Question: My feet hurt after all those museums in Dublin. Somewhere cosy to sit with a hot drink?\n"
     '{"city": "Dublin", "query": "cafe coffee tea Eat"}\n'
@@ -105,12 +108,27 @@ REWRITE_RULES = (
     "You rewrite a traveller's question, which may be vague, into a search in a travel guide.\n"
     "Reply in JSON with 2 fields:\n"
     "- 'city': the city the question is about, one of: " + CITIES_STRING + ", or 'unknown'.\n"
-    "- 'query': a short search query with the main words of the question, plus the guide section that fits: "
-    "Understand, Get in, Get around, See, Do, Buy, Eat, Drink, Sleep, Connect, Stay safe, Cope, Go next.\n"
+    "- 'query': a short search query with the main words of the question, then the guide section that fits, if one clearly does.\n"
+    "Guide sections:\n"
+    "Understand: history, economy, climate, city layout\n"
+    "Get in: arriving, airports, trains and buses from other cities\n"
+    "Get around: metro, trams, city buses, tickets, taxis, cars, bikes, walking\n"
+    "See: museums, monuments, buildings, views\n"
+    "Do: activities, sports, swimming, parks, festivals, tours\n"
+    "Buy: shops, markets, souvenirs, money\n"
+    "Eat: food, dishes, restaurants, cafes\n"
+    "Drink: bars, beer, wine, nightlife\n"
+    "Sleep: hotels, hostels, camping\n"
+    "Connect: internet, wifi, phones\n"
+    "Stay safe: crime, scams, dangers, what to avoid\n"
+    "Cope: embassies, everyday practical help\n"
+    "Go next: day trips and places outside the city\n"
+    "If no section clearly fits, leave it out. Do not use See as a default.\n"
     "If the question names more than one city, choose the one the user wants information about, "
     "not the one they come from or only mention.\n"
-    "If it names no city, but a place or word in it belongs to one of the cities, choose that city.\n"
-    "If you are unsure, or the city is not in the list, the city is 'unknown'.\n"
+    "If it names no city, choose one only if you are certain that a place or word in it belongs to that city.\n"
+    "If you do not recognise the name, or the city is not in the list, the city is 'unknown'. "
+    "Never guess: a wrong city is worse than 'unknown'.\n"
     "Copy names exactly as written. Do not answer the question or add facts.\n"
     "Here are some examples:\n"
     + REWRITE_EXAMPLES
