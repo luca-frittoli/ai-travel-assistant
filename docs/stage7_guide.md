@@ -15,8 +15,8 @@ explanations of hybrid search and reranking are kept below as reference.
   (`DEFAULT_RULES` in `src/config.py`). It is about even with v5 by hand grading and
   doesn't show chunk ids to travellers. The default also sends excerpts without ids,
   which v7 needs. `--rules v5` gives the old behaviour.
-- **Hybrid is the default system for now** (`hybrid_city_detect`); rerank stays as an
-  option. Retrieval time per question, on all 110 questions with city detection
+- **Hybrid is the default system for now** (`hybrid_city_detect`, since later the same day
+  with `--rewrite`, see "Query rewriting" below); rerank stays as an option. Retrieval time per question, on all 110 questions with city detection
   (k=3, CPU only, `bge-reranker-base` on 20 candidates):
 
   | System | mean | median | p95 | max |
@@ -52,10 +52,54 @@ explanations of hybrid search and reranking are kept below as reference.
     as probably too low, and check close comparisons by hand.
   - The other 77 judge-graded labels were not run (`--all` adds them).
 
+### Query rewriting (done, default for now)
+
+- **How it works.** One llama3.2 call turns the question into a city and a short search
+  query (`src/QueryRewriter.py`, `REWRITE_RULES` in `src/config.py`). `RAGPipeline`
+  searches with the original question and with the rewrite, and merges the two with
+  `rrf_fuse` (k_rrf=10, original first).
+  - The LLM's city is a guess: it only filters the rewritten search. A given or detected
+    city always wins, and if the question names several cities, a guess that isn't one
+    of them is ignored.
+  - The answer prompt still gets the original question. Questions that get `ASK_CITY`
+    skip the rewriter, and an unusable reply falls back to the original question alone.
+- **Retrieval, hit@3** (`hybrid_city_detect`, without → with `--rewrite`):
+
+  | Set | without | first prompt | final prompt |
+  |---|---|---|---|
+  | hard | 25/30 | 25/30 | 25/30 |
+  | exact | 28/30 | 27/30 | 29/30 |
+  | eval | 39/41 | 38/41 | 39/41 |
+  | vague_dev | 8/10 | 9/10 | 10/10 |
+  | vague_test (held back) | 10/10 | not run | 10/10 |
+  | **all** | **110/121** | | **113/121** (5 fixed, 2 broken) |
+
+- **One prompt revision.** The first version added a wrong section word 36 times (mostly
+  "See" by default) and guessed 7 wrong cities. Describing each section, allowing no
+  section, and asking for "unknown" unless certain brought that to 17 and 5.
+- **Speed.** 1.8 to 1.9 s per rewrite once the model is loaded, with no failed rewrites.
+- **Answers.** The 7 questions whose hit changed were answered once each way and graded by
+  hand without knowing which was which: 4/7 correct with rewriting, 2/7 without. Gained:
+  txupinazo, Bucherer, the Chisinau gift. Lost: clarete, where the model guessed Milan.
+  This replaced the planned judge run on `hard` and `vague_test`, where no hit changed.
+- **Decision: rewriting is part of the default system for now.** It met the three limits
+  set beforehand (at least +3 fixed minus broken, `vague_test` no worse, 3 s or less).
+  Like hybrid, this is a decision, not a code setting: pass `--rewrite` to
+  `scripts.evaluate`, or a `QueryRewriter` to `RAGPipeline`.
+- **How sure is it?** Not very. +3 is the minimum, 5 against 2 could be chance, and the
+  gains are all on sets the prompt was revised on. `vague_test` showed no harm but had
+  nothing to fix, since the baseline was already perfect there.
+- **Known weak spots.** Rare local names still get a wrong city (Studentski grad → Zurich,
+  clarete → Milan). The Sofia playground chunk now reaches the top 3, but the model still
+  answers "Not in the guide.".
+
+To repeat it: `python -m scripts.evaluate --retrieval-only --systems hybrid_city_detect
+--rewrite --eval-set <set>`, then `python -m scripts.compare_retrieval BASE.json NEW.json`.
+
 ### Next
 
-1. Query rewriting, measured on retrieval first, which doesn't need the judge.
-2. Possible v8: v7's weak spot is answering "no" when the guide doesn't cover the
+1. Stage 8.
+2. If more prompt work is ever needed, a possible v8: v7's weak spot is answering "no" when the guide doesn't cover the
    question.
 
 ## Notes from 2026-12-20
@@ -451,7 +495,7 @@ example an ms-marco MiniLM model), so it stays local. It only helps when the rig
 chunk is in the top 20 but not the top 3, so hit@10/@20 from the retrieval-only mode
 tells you in advance whether it's worth it.
 
-### Metadata filtering (remaining ideas)
+### Metadata filtering (on hold: query rewriting covers most of it)
 
 - **Soft filter**: boost the detected city instead of excluding everything else
   (safer when detection is wrong).
@@ -461,7 +505,7 @@ tells you in advance whether it's worth it.
 - **Section filtering**: map "get from the airport" to *Get in*, "dish" to *Eat*.
   Try it as a boost, not a hard filter.
 
-### Query rewriting
+### Query rewriting (done 2026-12-26, see the notes above)
 
 Have the LLM rephrase the question before retrieval.
 
