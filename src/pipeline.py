@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from src.LLMCaller import LLMCaller
-from src.config import ASK_CITY, QUESTION_RULES
+from src.config import ASK_CITY, EXCERPT_IDS, QUESTION_RULES
 from src.retriever import Retriever
 from src.utils import detect_city, needs_city
 
@@ -15,7 +15,7 @@ class RAGResult:
 class RAGPipeline:
     def __init__(self, retriever: Retriever, caller: LLMCaller,
                  k: int = 3, detect_city_flag: bool = False, ask_city_flag: bool = False,
-                 question_rules: str = QUESTION_RULES, excerpt_ids: bool = True):
+                 question_rules: str = QUESTION_RULES, excerpt_ids: bool = EXCERPT_IDS):
         self.retriever = retriever
         self.caller = caller
         self.k = k

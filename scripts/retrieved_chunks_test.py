@@ -24,7 +24,7 @@ if __name__ == '__main__':
 
         question_rules = ""
         for _, chunk in closest_chunks:
-            question_rules += f"{chunk['id']}: {chunk['text']}\n"
+            question_rules += f"{chunk['text']}\n\n"  # no ids: the default rules (v7) expect none
 
         response = caller.ask_llm(question['question'], system=RULES+question_rules)
         answers.append({

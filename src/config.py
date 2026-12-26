@@ -69,13 +69,16 @@ QUESTION_RULES_v7 = (
     "Never add facts that are not in the excerpts.\n"
     "Guide excerpts:\n"
 )
-QUESTION_RULES = QUESTION_RULES_v5   # default until v6/v7 is validated (scripts/evaluate.py --rules v7)
 # RAGPipeline settings per prompt version: the rules and whether excerpts carry their chunk ids.
 RULE_VERSIONS = {
     "v5": {"question_rules": QUESTION_RULES_v5, "excerpt_ids": True},
     "v6": {"question_rules": QUESTION_RULES_v6, "excerpt_ids": False},
     "v7": {"question_rules": QUESTION_RULES_v7, "excerpt_ids": False},
 }
+# Default since 2026-12-26: about even with v5 by hand grading, and no chunk ids in answers.
+DEFAULT_RULES = "v7"
+QUESTION_RULES = RULE_VERSIONS[DEFAULT_RULES]["question_rules"]
+EXCERPT_IDS = RULE_VERSIONS[DEFAULT_RULES]["excerpt_ids"]
 # The judge is a different, bigger model than the generator: a 3B model grading its
 # own answers agreed with hand labels only 59% of the time (Stage 6 audit, 2026-11-12).
 #

@@ -1,8 +1,28 @@
 # Stage 7 guide: improvements
 
-Notes on where Stage 7 stands (updated 2026-12-20), what to do next, and how each
+Notes on where Stage 7 stands (updated 2026-12-26), what to do next, and how each
 improvement works. The first version of this guide was written on 2026-11-29; its
 explanations of hybrid search and reranking are kept below as reference.
+
+## Notes from 2026-12-26
+
+- **`is_refusal` fixed** (d68c74a). It now also accepts "the guide (excerpt) does not
+  (explicitly) state/mention …" and a "No." lead-in. No full re-judge was needed: the
+  only v7 verdict that changes is hybrid eval's Duomo answer (incorrect → correct), so
+  hybrid eval goes from 0.719 to **0.740**. The judged files in `out/` are updated;
+  `out/results.jsonl` still has the 0.719 logged by the original run.
+- **v7 is now the default prompt**, in `RAGPipeline` and `scripts.evaluate`
+  (`DEFAULT_RULES` in `src/config.py`). It is about even with v5 by hand grading and
+  doesn't show chunk ids to travellers. The default also sends excerpts without ids,
+  which v7 needs. `--rules v5` gives the old behaviour.
+
+### Next
+
+1. Choose hybrid or rerank, weighing rerank's small lead (eval 0.792 vs 0.740) against
+   its speed cost.
+2. The held-out judge check (213 hand-labelled answers) is still pending.
+3. Possible v8: v7's weak spot is answering "no" when the guide doesn't cover the
+   question.
 
 ## Notes from 2026-12-20
 
@@ -57,10 +77,10 @@ systems.
   |---|---|---|
   | exact (30) | 0.750 | 0.817 |
   | hard (32) | 0.609 | 0.625 |
-  | eval (48) | 0.719 | 0.792 |
+  | eval (48) | 0.740 (0.719 before the `is_refusal` fix) | 0.792 |
 
   No answer cites a chunk id (hybrid v5 did in 17% of eval answers).
-- **v5 → v7, shared questions, judge:** hybrid eval 0.781 → 0.719, hard (24)
+- **v5 → v7, shared questions, judge:** hybrid eval 0.781 → 0.740, hard (24)
   0.688 → 0.688; rerank eval 0.760 → 0.792, hard 0.812 → 0.750.
 - **Hand check of the 28 changed verdicts** (your grading standard):
   - About 12 are judge noise: similar answers graded differently, mostly true extras
@@ -75,21 +95,13 @@ systems.
     on hard), against v7's own rule; rerank says Malpensa has no fixed fare although the
     €70 chunk was retrieved; hybrid says "Corso Vercelli is the longest shopping street";
     a garbled Copenhagen metro route; only S8 for the Munich airport S-Bahn.
-- **Refusal gap.** `is_refusal` misses "No, the guide excerpts do not (explicitly) state
-  that …", so the hybrid eval Duomo answer, a correct refusal, was graded incorrect.
+- **Refusal gap (fixed 2026-12-26).** `is_refusal` missed "No, the guide
+  excerpts do not (explicitly) state that …", so the hybrid eval Duomo answer, a correct
+  refusal, was graded incorrect.
 - **Hybrid vs rerank.** Rerank is ahead on all three sets (110 answers: about 0.75 vs
   0.70), but by a few answers per set: not enough by the standard in "Are there enough
   questions?". On retrieval they are tied except on `exact`. The new Dublin alias
   question is one where rerank drops the right chunk out of the top 3.
-
-### Next
-
-1. Fix `is_refusal` for "the guide excerpts do not (explicitly) state …" and re-judge the
-   rules7 files with `--judge-only`.
-2. Decide whether v7 becomes the default prompt (it removes ids at no net cost by hand;
-   its weak spot is still "no"-type questions).
-3. Choose hybrid or rerank, weighing rerank's small lead against its speed cost.
-4. The held-out judge check (213 hand-labelled answers) is still pending.
 
 ## Notes from 2026-12-18
 
@@ -208,7 +220,8 @@ Step 3 (more questions) got a first batch.
   doesn't allow a lead-in), so the judge graded it incorrect on an unanswerable
   question.
 - **Files.** The old-judge v5 verdicts are kept in `out/old_judge/`;
-  `out/judged_*rules5*` now hold new-judge verdicts. v5 is still the default prompt.
+  `out/judged_*rules5*` now hold new-judge verdicts. v5 was still the default prompt
+  (v7 since 2026-12-26).
 
 ## Done since 2026-11-29
 
@@ -223,9 +236,9 @@ Step 3 (more questions) got a first batch.
   dropping question words). Kept: question words dropped, `k_rrf=10`.
 - **Reranking**: `RerankingRetriever` rescores hybrid's top 20 with a cross-encoder
   (`--rerank-model`), optionally fused with the hybrid order (`--rerank-fuse`).
-- **Answer prompt**: `QUESTION_RULES` is v5 of the 2026-12-08 prompt sweep. It answers
-  partial matches, says "no" only when an excerpt says so, and otherwise replies
-  exactly "Not in the guide.".
+- **Answer prompt**: `QUESTION_RULES` is v7 (since 2026-12-26), which grew out of v5 of
+  the 2026-12-08 prompt sweep. It answers partial matches, says "no" only
+  when an excerpt says so, and otherwise replies exactly "Not in the guide.".
 - **Asking for the city**: when a question needs a city and none is given or
   detected, `RAGPipeline` replies `ASK_CITY` ("Which city are you asking about?")
   instead of guessing. This is the answer for the `no_city` hard questions.

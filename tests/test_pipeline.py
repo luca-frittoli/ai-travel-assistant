@@ -5,7 +5,7 @@ With ask_city_flag=True, a question that can't be answered without knowing the c
 answer, when no city was given or detected. Retrieval still runs, so hit rates stay
 comparable with other runs.
 """
-from src.config import ASK_CITY
+from src.config import ASK_CITY, RULE_VERSIONS
 from src.pipeline import RAGPipeline
 
 CHUNK = {"id": "Copenhagen-001", "city": "Copenhagen", "sections": ["Drink"], "text": "Copenhagen>Drink\nBeer."}
@@ -38,7 +38,7 @@ class TestAnswer:
         caller = FakeCaller()
         result = RAGPipeline(StubRetriever(), caller, k=1).answer("Beer in Copenhagen?")
         assert result.answer == "An answer."
-        assert "Copenhagen-001" in caller.calls[0]["system"]
+        assert "Copenhagen>Drink\nBeer." in caller.calls[0]["system"]
 
 
 class TestAskForCity:
@@ -76,9 +76,17 @@ class TestAskForCity:
 class TestExcerpts:
     # Prompt v6 sends excerpts without their chunk ids, so the model can't copy them
     # into answers ("according to Milan-032: Milan>Do"). The text starts with its section path.
-    def test_ids_are_sent_by_default(self):
+    def test_default_prompt_is_v7_without_ids(self):
+        # v7's rules were written for excerpts without ids, so the two defaults go together.
         caller = FakeCaller()
         RAGPipeline(StubRetriever(), caller, k=1).answer("Beer in Copenhagen?")
+        system = caller.calls[0]["system"]
+        assert system.startswith(RULE_VERSIONS["v7"]["question_rules"])
+        assert "Copenhagen-001" not in system
+
+    def test_ids_can_be_sent(self):
+        caller = FakeCaller()
+        RAGPipeline(StubRetriever(), caller, k=1, excerpt_ids=True).answer("Beer in Copenhagen?")
         assert "Copenhagen-001: Copenhagen>Drink" in caller.calls[0]["system"]
 
     def test_ids_can_be_left_out(self):
