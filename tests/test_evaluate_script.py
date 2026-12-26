@@ -1,11 +1,17 @@
 """Tests for the pure helpers in scripts/evaluate.py (no Ollama, no indexes needed)."""
 import json
 
-from scripts.evaluate import (EVAL_SET, SYSTEM_NAMES, generate, summarize_split, hit_rates_at, hit_rates_by_category, judged_path,
-                              load_eval_set, reference_answer, retriever_config, run_stem)
+import pytest
+
+from scripts.evaluate import (
+    attach_rewrites, EVAL_SET, generate, hit_rates_at, hit_rates_by_category, judged_path,
+    load_eval_set, main, reference_answer, retrieval_records, retriever_config, rewrite_config,
+    run_stem, summarize_split, SYSTEM_NAMES,
+)
 from src.BM25Retriever import BM25Retriever
 from src.config import ASK_CITY, DEFAULT_EMBEDDING, RULE_VERSIONS
 from src.HybridRetriever import HybridRetriever
+from src.QueryRewriter import QueryRewriter, Rewrite
 from src.RerankingRetriever import RerankingRetriever
 
 
@@ -188,3 +194,44 @@ class TestSummarizeSplit:
                   {"verdict": "correct", "model_answer": "Yes, see the guide's Do section."},
                   {"verdict": "incorrect", "model_answer": None}]
         assert summarize_split(judged)["cites_chunk_ids"] == 1 / 3
+
+
+class TestRewrite:
+    LOG = {"a?": Rewrite(query="fast food Eat", city="Sofia"), "failed?": None}
+
+    def test_attaches_each_rewrite_to_its_answer(self):
+        answers = [{"question": "a?", "city_used": None}]
+        assert attach_rewrites(answers, self.LOG) == [
+            {"question": "a?", "city_used": None, "rewrite": {"city": "Sofia", "query": "fast food Eat"}}]
+
+    def test_failed_and_skipped_rewrites_are_none(self):
+        # Skipped: the pipeline asked for the city, so the question isn't in the log.
+        attached = attach_rewrites([{"question": "failed?"}, {"question": "skipped?"}], self.LOG)
+        assert [a["rewrite"] for a in attached] == [None, None]
+
+    def test_retrieval_records_keep_the_rewrite(self):
+        question = {"question": "a?", "city": "Sofia", "section": "Eat"}
+        retrieved = [[(0.5, {"id": "Sofia-1", "city": "Sofia", "sections": ["Eat"]})]]
+        rewrite = {"city": "Sofia", "query": "fast food Eat"}
+        with_rewrite = retrieval_records([question], [{"city_used": None, "rewrite": rewrite}], retrieved)
+        failed = retrieval_records([question], [{"city_used": None, "rewrite": None}], retrieved)
+        without = retrieval_records([question], [{"city_used": None}], retrieved)
+        assert with_rewrite[0]["rewrite"] == rewrite
+        assert failed[0]["rewrite"] is None
+        assert "rewrite" not in without[0]
+
+    def test_config_logs_time_and_failures(self):
+        rewriter = QueryRewriter(caller=None)
+        rewriter.log, rewriter.seconds = self.LOG, [1.0, 2.0]
+        assert rewrite_config(rewriter) == {"rewrite": True, "rewrite_mean_s": 1.5, "rewrite_failures": 1}
+
+    def test_config_without_any_call(self):
+        assert rewrite_config(QueryRewriter(caller=None)) == {
+            "rewrite": True, "rewrite_mean_s": None, "rewrite_failures": 0}
+
+    @pytest.mark.parametrize("systems", [["hybrid"], ["hybrid_city_oracle"], ["hybrid_city_detect", "hybrid"]])
+    def test_only_city_detect_systems_can_rewrite(self, systems, monkeypatch, capsys):
+        monkeypatch.setattr("sys.argv", ["evaluate", "--rewrite", "--retrieval-only", "--systems", *systems])
+        with pytest.raises(SystemExit):
+            main()
+        assert "_city_detect" in capsys.readouterr().err

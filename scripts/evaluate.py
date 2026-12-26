@@ -9,6 +9,7 @@ Run (needs Ollama):
     python -m scripts.evaluate --eval-set exact --retrieval-only  # another question set (see EVAL_SETS)
     python -m scripts.evaluate --systems hybrid hybrid_city_detect  # only some systems (see SYSTEM_NAMES)
     python -m scripts.evaluate --retrieval-only --k-rrf 60 --tag krrf60  # a tuning experiment
+    python -m scripts.evaluate --retrieval-only --systems hybrid_city_detect --rewrite  # query rewriting (needs Ollama)
     python -m scripts.evaluate --retrieval-only --systems hybrid hybrid_rerank --rerank-model Xenova/ms-marco-MiniLM-L-6-v2
 
 Design notes:
@@ -48,6 +49,11 @@ Design notes:
   ("here", "in town") and none was detected. Questions flagged "needs_city" then expect
   ASK_CITY in every run that didn't know the city (plain and _city_detect), and the
   guide answer in _city_oracle runs; both are graded by rule.
+- --rewrite (only _city_detect systems) searches with llama3.2's rewrite of the question
+  as well, and adds "_rewrite" to the system name (hybrid_city_detect_rewrite). Each saved
+  question gets its "rewrite" ({"city", "query"}, or null if it failed or was skipped).
+  Records log the mean time per rewrite and the failures. It calls Ollama even with
+  --retrieval-only. scripts.compare_retrieval lists the questions it fixed or broke.
 - --limit N adds "_limitN" to the output file names (answers_<system>_<set>_limit5.json),
   so a quick run never overwrites the full set's files.
 """
@@ -62,6 +68,7 @@ from src.DenseRetriever import DenseRetriever
 from src.HybridRetriever import HybridRetriever
 from src.RerankingRetriever import CrossEncoderReranker, RerankingRetriever
 from src.LLMCaller import LLMCaller
+from src.QueryRewriter import QueryRewriter, Rewrite
 from src.pipeline import RAGPipeline
 from src.config import ASK_CITY, DEFAULT_LLM, DEFAULT_EMBEDDING, DEFAULT_RERANKER, DEFAULT_RULES, JUDGE_LLM, RULE_VERSIONS
 from src.evaluation import cites_chunk_id, hit_rate, is_hit, judge_agreement, judge_answers, summarize_verdicts
@@ -167,6 +174,24 @@ def generate(system_fn, questions: list[dict], label: str = "answering") -> tupl
     return answers, retrieved
 
 
+def attach_rewrites(answers: list[dict], log: dict[str, Rewrite | None]) -> list[dict]:
+    """Each answer plus its "rewrite"; None if it failed, or was skipped to ask for the city."""
+    attached = []
+    for answer in answers:
+        rewrite = log.get(answer["question"])
+        attached.append({**answer, "rewrite": None if rewrite is None
+                         else {"city": rewrite.city, "query": rewrite.query}})
+    return attached
+
+
+def rewrite_config(rewriter: QueryRewriter) -> dict:
+    """What to log about a run's rewrites, once it has finished."""
+    seconds = rewriter.seconds
+    return {"rewrite": True,
+            "rewrite_mean_s": round(sum(seconds) / len(seconds), 2) if seconds else None,
+            "rewrite_failures": sum(rewrite is None for rewrite in rewriter.log.values())}
+
+
 def retriever_config(kind: str, retriever) -> dict:
     """What to log about a retriever: its kind and the settings tuning runs change."""
     if kind == "hybrid_rerank":
@@ -195,6 +220,7 @@ def retrieval_records(questions: list[dict], answers: list[dict], retrieved: lis
         {
             **{key: q[key] for key in ("question", "city", "section", "category") if key in q},
             "city_used": a["city_used"],
+            **({"rewrite": a["rewrite"]} if "rewrite" in a else {}),
             "hit": {str(k): is_hit(q, r[:k]) for k in HIT_AT},  # None for unanswerable questions
             "retrieved": [{"id": chunk["id"], "score": round(score, 4)} for score, chunk in r],
         }
@@ -363,11 +389,15 @@ def main() -> None:
                         help="hybrid_rerank --rerank-fuse: reranker's RRF weight, hybrid is 1.0")
     tuning.add_argument("--rules", choices=sorted(RULE_VERSIONS), default=DEFAULT_RULES,
                         help=f"answer prompt version (default {DEFAULT_RULES}); v6 and v7 also send excerpts without chunk ids")
+    tuning.add_argument("--rewrite", action="store_true",
+                        help="_city_detect systems: also search with an LLM rewrite of the question")
     tuning.add_argument("--tag", help="suffix for system names and files, e.g. krrf10")
     parser.add_argument("--judge-only", type=Path, nargs="+", metavar="ANSWERS_JSON",
                         help="re-judge saved answers files instead of generating")
     parser.add_argument("--judge-model", default=JUDGE_LLM, help=f"Ollama model for the judge (default {JUDGE_LLM})")
     args = parser.parse_args()
+    if args.rewrite and not all(name.endswith("_city_detect") for name in args.systems):
+        parser.error("--rewrite only works with _city_detect systems: choose them with --systems")
 
     EVAL_SET, DATA_FILES = args.eval_set, EVAL_SETS[args.eval_set]
 
@@ -399,7 +429,7 @@ def main() -> None:
         rules = RULE_VERSIONS[args.rules]
         plain = RAGPipeline(retriever=retriever, caller=caller, k=k, **rules)
         detect = RAGPipeline(retriever=retriever, caller=caller, k=k, detect_city_flag=True, ask_city_flag=True,
-                             **rules)
+                             rewriter=QueryRewriter(caller) if args.rewrite else None, **rules)
         systems[kind] = (plain, False, kind)
         systems[f"{kind}_city_oracle"] = (plain, True, kind)
         systems[f"{kind}_city_detect"] = (detect, False, kind)
@@ -409,11 +439,16 @@ def main() -> None:
     questions = load_eval_set(DATA_FILES, args.limit)
     for name, (rag_pipeline, city_oracle, kind) in systems.items():
         config = {**retriever_config(kind, retrievers[kind]), "rules": args.rules}
+        if args.rewrite:
+            name = f"{name}_rewrite"
         if args.tag:
             name = f"{name}_{args.tag}"
         system_fn = lambda q, p=rag_pipeline, o=city_oracle: system_step(p, question=q, city_oracle=o)
         print(f"{name} on {EVAL_SET} ({len(questions)} questions)" + (" -- retrieval only" if args.retrieval_only else ""))
         answers, retrieved = generate(system_fn, questions, label="retrieving" if args.retrieval_only else "answering")
+        if rag_pipeline.rewriter is not None:
+            answers = attach_rewrites(answers, rag_pipeline.rewriter.log)
+            config.update(rewrite_config(rag_pipeline.rewriter))
         if args.retrieval_only:
             log_result(evaluate_retrieval(name, questions, answers, retrieved, args.limit, config))
         else:
