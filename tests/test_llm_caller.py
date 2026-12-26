@@ -42,6 +42,10 @@ class TestJudge:
         system = fake_chat.calls[0]["messages"][0]
         assert system == {"role": "system", "content": JUDGE_RULES}
 
+    def test_other_rules_can_be_given(self, fake_chat):
+        LLMCaller().judge("Q?", "ref", "ans", rules="OLD RULES")
+        assert fake_chat.calls[0]["messages"][0]["content"] == "OLD RULES"
+
     def test_prompt_contains_question_reference_and_answer(self, fake_chat):
         LLMCaller().judge("Where is Tivoli?", "City centre.", "Near the station.")
         prompt = fake_chat.calls[0]["messages"][-1]["content"]

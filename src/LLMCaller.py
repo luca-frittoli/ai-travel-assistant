@@ -43,7 +43,7 @@ class LLMCaller:
                        ] + messages
         return chat(model=self.model_name, messages=messages, format=format, options=options).message.content
 
-    def judge(self, question: str, expected_answer: str, system_answer: str):
+    def judge(self, question: str, expected_answer: str, system_answer: str, rules: str = JUDGE_RULES):
         prompt = ('Evaluate the following:'
                   '\nQuestion: ' + question +
                   '\nReference answer: ' + expected_answer +
@@ -51,7 +51,7 @@ class LLMCaller:
                   )
         return self.ask_llm(
             prompt=prompt,
-            system=JUDGE_RULES,
+            system=rules,
             format=VERDICT_SCHEMA,
             options={"temperature": 0, "num_predict": JUDGE_MAX_TOKENS},
         )
