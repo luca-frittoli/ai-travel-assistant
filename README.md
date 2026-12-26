@@ -2,7 +2,7 @@
 
 > 🚧 **Work in progress** — this is a personal learning project, built step by step.
 
-"Ask the Guidebook" is a question-answering assistant over a small set of [Wikivoyage](https://en.wikivoyage.org/) city guides. Ask it things like *"What's the cheapest way to get from Lisbon airport to the centre?"* and it answers using the guides, citing the passages it relied on, and says "I don't know" when the answer isn't there.
+"Ask the Guidebook" is a question-answering assistant over a small set of [Wikivoyage](https://en.wikivoyage.org/) city guides. Ask it things like *"What's the cheapest way to get from Lisbon airport to the centre?"* and it answers using only the guides, replies "Not in the guide." when the answer isn't there, and asks which city you mean when the question depends on it.
 
 ## Goals
 
@@ -21,8 +21,8 @@
 | 4 | Embeddings and retrieval (hit rate@5) | ✅ |
 | 5 | Grounded generation with citations | ✅ |
 | 6 | Automated evaluation (LLM-as-judge) | ✅ |
-| 7 | Improvements (hybrid search, reranking, metadata filtering, query rewriting) | ⏳ next |
-| 8 | Simple UI and rebuild with a RAG framework | ⏳ |
+| 7 | Improvements (hybrid search, reranking, city detection, query rewriting) | ✅ |
+| 8 | Simple UI and rebuild with a RAG framework | ⏳ next |
 
 The full roadmap is in [`docs/project_guide.md`](docs/project_guide.md).
 
@@ -34,6 +34,29 @@ docs/      project guide and notes
 scripts/   runnable pipeline steps
 src/       core code
 ```
+
+## Default settings
+
+The setup chosen in Stage 7, with the measurements behind it in [`docs/stage7_guide.md`](docs/stage7_guide.md):
+
+| Step | Default | Alternatives |
+|---|---|---|
+| Chunks | one per guide section, split at 300 words (`sections_max_len`) | |
+| Retrieval | hybrid: `BAAI/bge-small-en-v1.5` embeddings + BM25 without question words, 20 candidates each, merged with RRF (`k_rrf=10`) | `dense`, `bm25`, `hybrid_rerank` (`bge-reranker-base`, about 5 s more per question on CPU) |
+| City | detected from the question and used as a filter; if the question needs a city and names none, the assistant asks for it | no filter, or the labelled city (`_city_oracle`, evaluation only) |
+| Query rewriting | on: `llama3.2` guesses the city and writes a search query, searched alongside the original question (about 2 s more on CPU) | leave out `--rewrite` |
+| Answer | `llama3.2`, prompt `v7`, top 3 chunks, sent without their ids | `--rules v5` or `v6` |
+
+This is `hybrid_city_detect` with `--rewrite`. The evaluation script runs every system unless told otherwise, so ask for it explicitly:
+
+```bash
+python -m scripts.evaluate --systems hybrid_city_detect --rewrite                    # answers + judge
+python -m scripts.evaluate --systems hybrid_city_detect --rewrite --retrieval-only   # hit rate only, no judge
+```
+
+In code, build it with `HybridRetriever(..., k_rrf=10)` and `RAGPipeline(..., detect_city_flag=True, ask_city_flag=True, rewriter=QueryRewriter(caller))`: these options are off (or `k_rrf=60`) unless you pass them.
+
+With these settings, the right guide section is in the top 3 chunks for 113 of the 121 answerable evaluation questions.
 
 ## Getting started
 
