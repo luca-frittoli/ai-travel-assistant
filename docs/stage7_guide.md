@@ -30,10 +30,31 @@ explanations of hybrid search and reranking are kept below as reference.
   about 1 s but scored 0.88 vs 1.00 there).
 - This is a decision, not a code setting: `scripts.evaluate` still runs every system
   unless `--systems` is given.
+- **Held-out judge check done** (`scripts/judge_check.py`): the new judge rules did not
+  beat the old ones (from 31fa8c1). `mistral-small` graded the same 135 hand-labelled
+  answers with both:
+
+  | | new rules | old rules |
+  |---|---|---|
+  | agrees with the hand label | 99 (73%) | 106 (79%) |
+  | only this one agrees | 8 | 15 |
+  | graded lower than by hand | 32 | 23 |
+  | graded higher than by hand | 4 | 6 |
+  | mean score (0.66 by hand) | 0.54 | 0.59 |
+
+  - The gap may be chance (sign test on the 23 answers where only one agrees: p = 0.21).
+    The set may also favour the old rules, which were written after auditing Stage 6
+    answers. These are older answers, some with chunk ids, so v7 answers may differ.
+  - The new rules are too strict: they mark 17 of the 76 correct answers partial (old
+    rules: 9), often for harmless extra details.
+  - **Decision: keep the new rules and stop tuning them.** Going back would mean
+    re-judging the saved runs for a difference that may not be real. Read judge scores
+    as probably too low, and check close comparisons by hand.
+  - The other 77 judge-graded labels were not run (`--all` adds them).
 
 ### Next
 
-1. The held-out judge check (213 hand-labelled answers) is still pending.
+1. Query rewriting, measured on retrieval first, which doesn't need the judge.
 2. Possible v8: v7's weak spot is answering "no" when the guide doesn't cover the
    question.
 
@@ -156,7 +177,7 @@ Step 3 (more questions) got a first batch.
   - Agreement is now on a plateau around 80%. A change of ±1 on 30 answers is judge
     noise (the same answer can flip between runs), so more tuning on the dev set would
     mostly fit the prompt to it.
-- **Still to do: the held-out check.** Judge all 213 judge-graded hand labels with the
+- **The held-out check** (done 2026-12-26 on 135 answers, see the notes above). The plan was: judge all 213 judge-graded hand labels with the
   old rules (from 31fa8c1) and the new ones, and compare agreement. 158 of those answers
   were never looked at while tuning. It takes about 3.5 hours per prompt on this
   machine (CPU only, about 60 s per verdict), so run it overnight.
