@@ -15,13 +15,26 @@ explanations of hybrid search and reranking are kept below as reference.
   (`DEFAULT_RULES` in `src/config.py`). It is about even with v5 by hand grading and
   doesn't show chunk ids to travellers. The default also sends excerpts without ids,
   which v7 needs. `--rules v5` gives the old behaviour.
+- **Hybrid is the default system for now** (`hybrid_city_detect`); rerank stays as an
+  option. Retrieval time per question, on all 110 questions with city detection
+  (k=3, CPU only, `bge-reranker-base` on 20 candidates):
+
+  | System | mean | median | p95 | max |
+  |---|---|---|---|---|
+  | hybrid | 0.009 s | 0.009 s | 0.013 s | 0.018 s |
+  | rerank | 4.83 s | 4.76 s | 5.70 s | 6.06 s |
+
+  Rerank scores about 0.75 vs 0.70 for hybrid over the 110 answers, 5 points that could
+  partly be judge noise: too uncertain a gain for almost 5 s more per question. Look at
+  it again with a GPU or a faster reranker that does as well on exact names (MiniLM takes
+  about 1 s but scored 0.88 vs 1.00 there).
+- This is a decision, not a code setting: `scripts.evaluate` still runs every system
+  unless `--systems` is given.
 
 ### Next
 
-1. Choose hybrid or rerank, weighing rerank's small lead (eval 0.792 vs 0.740) against
-   its speed cost.
-2. The held-out judge check (213 hand-labelled answers) is still pending.
-3. Possible v8: v7's weak spot is answering "no" when the guide doesn't cover the
+1. The held-out judge check (213 hand-labelled answers) is still pending.
+2. Possible v8: v7's weak spot is answering "no" when the guide doesn't cover the
    question.
 
 ## Notes from 2026-12-20
