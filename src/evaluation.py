@@ -29,16 +29,16 @@ _REFUSAL_PATTERNS = [
     re.escape(_normalise_refusal(UNANSWERABLE)),
     r"(?:the |this )?answer is (?:missing|not available)[^.,;]*",
     r"missing information, (?:the )?chunks are not sufficient[^.,;]*",
-    r"(?:no, )?the (?:guide )?(?:excerpts|chunks|text)(?: provided)? (?:do not|don't|does not)"
-    r" (?:mention|contain|provide)[^.,;]*",
+    r"the (?:guide|(?:guide )?(?:excerpts?|chunks|text))(?: provided)? (?:do not|don't|does not)"
+    r" (?:explicitly )?(?:mention|contain|provide|state)[^.,;]*",
     r"there is no (?:mention|information) (?:of|about|on)[^.,;]*",
     r"(?:no, )?it(?:'s| is) not (?:explicitly )?(?:stated|mentioned) in the"
     r" (?:guide(?: excerpts)?|excerpts|chunks|text)[^.,;]*",
 ]
 # Prompt v6 asked to name the guide section, and the model put it in front of refusals
 # too: "According to the guide's Pamplona section, no, there is no mention of ...".
-# The lead-in adds no facts, so it is allowed before any refusal, with an optional "no, ".
-_REFUSAL_LEAD_IN = r"(?:according to the guide(?:['’]s [^.,;]* section)?, )?(?:no, )?"
+# The lead-in adds no facts, so it is allowed before any refusal, with an optional "no, " or "no. ".
+_REFUSAL_LEAD_IN = r"(?:according to the guide(?:['’]s [^.,;]* section)?, )?(?:no[,.] )?"
 _REFUSAL_RE = re.compile(_REFUSAL_LEAD_IN + "(?:" + "|".join(f"(?:{p})" for p in _REFUSAL_PATTERNS) + ")")
 
 

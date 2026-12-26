@@ -258,6 +258,30 @@ class TestIsRefusal:
     def test_refusal_after_a_section_lead_in(self, answer):
         assert is_refusal(answer)
 
+    # Rewordings from the v7 answers: "state", "explicitly", "the guide (excerpt) does not", "No. ".
+    @pytest.mark.parametrize("answer", [
+        "No, the guide excerpts do not explicitly state that you need to cover your shoulders "
+        "and knees to visit Milan's Duomo.",
+        "No, the guide excerpts do not state that you need to cover your shoulders.",
+        "No, the guide excerpt does not mention the ticket price for the Lisbon Oceanarium.",
+        "No, the guide does not mention the ticket price for the Oceanarium.",
+        "The guide does not explicitly mention the location of the famous skyscrapers in Milan.",
+        "No. The guide does not mention the price of the Zürich Card.",
+    ])
+    def test_paraphrased_refusal_from_v7(self, answer):
+        assert is_refusal(answer)
+
+    # v7 answers that look like those but state a fact or go on after the refusal.
+    @pytest.mark.parametrize("answer", [
+        "No, the guide states that the Dublin Pass does not include entry to the Book of Kells "
+        "at Trinity College.",
+        "No, the guide does not mention a fixed taxi fare between Milan and Malpensa airport. "
+        "It does mention fixed fee trips: Milan to Malpensa Airport €70.",
+        "No. You can't carry a camera.",
+    ])
+    def test_v7_answers_with_content_are_not_refusals(self, answer):
+        assert not is_refusal(answer)
+
     # A lead-in followed by an answer, or a refusal followed by more text, stays with the judge.
     @pytest.mark.parametrize("answer", [
         "According to the guide's Eat section, gelato costs €3.",
