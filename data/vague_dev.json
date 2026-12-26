@@ -1,0 +1,72 @@
+[
+  {
+    "question": "It's boiling hot in Zurich. Any place to cool off in the water?",
+    "expected_answer": "The public river baths Oberer Letten (mainly young people) and Unterer Letten (also families), where locals cool down in the clean river.",
+    "city": "Zurich",
+    "section": "Do",
+    "category": "vague"
+  },
+  {
+    "question": "I'm in Sofia with two small kids who need to burn off some energy. Any ideas?",
+    "expected_answer": "Playgrounds: the \"rich\" one is in the park with the Vasil Levski stadium, near the corner with Orlov Most.",
+    "city": "Sofia",
+    "section": "Do",
+    "category": "vague"
+  },
+  {
+    "question": "I want to bring something home from Chisinau for my dad, who likes a drink. What do you suggest?",
+    "expected_answer": "A brandy selection of about 30 small bottles makes a nice gift; Moldovan wines are also worth trying.",
+    "city": "Chisinau",
+    "section": "Buy",
+    "category": "vague"
+  },
+  {
+    "question": "Some guy at the station in Milan offered to help me with the ticket machine. Should I let him?",
+    "expected_answer": "No: people who offer help with the ticket machines or ATMs will then pursue you for money or cheat you.",
+    "city": "Milan",
+    "section": "Stay safe",
+    "category": "vague"
+  },
+  {
+    "question": "After Lisbon we're flying to Dublin. Is there a nice castle near the sea outside the city?",
+    "expected_answer": "Malahide has a fine castle, and a walk along the coast from there leads to Portmarnock beach.",
+    "city": "Dublin",
+    "section": "Go next",
+    "category": "multi_city"
+  },
+  {
+    "question": "I loved the flea market in Bilbao. Are there any like that in Copenhagen?",
+    "expected_answer": "Yes: the Nørrebro Flea Market by the Assistens Cemetery wall (Saturdays, April to October) and the oldest one, on Israels Plads near Nørreport station.",
+    "city": "Copenhagen",
+    "section": "Buy",
+    "category": "multi_city"
+  },
+  {
+    "question": "We're based in Bilbao but want to camp close to Pamplona for San Fermín. Where can we go?",
+    "expected_answer": "El Molino campground, about 25 minutes from the centre of Pamplona; you need to book during San Fermín. Lizarra, at Estella, is another option.",
+    "city": "Pamplona",
+    "section": "Sleep",
+    "category": "multi_city"
+  },
+  {
+    "question": "Is it a good idea to walk around Bairro Alto late at night?",
+    "expected_answer": "Better not: it's one of the areas best avoided late at night because of the risk of mugging.",
+    "city": "Lisbon",
+    "section": "Stay safe",
+    "category": "implied_city"
+  },
+  {
+    "question": "On which days is the Viktualienmarkt open?",
+    "expected_answer": "Monday to Saturday.",
+    "city": "Munich",
+    "section": "Buy",
+    "category": "implied_city"
+  },
+  {
+    "question": "What is Aste Nagusia and when does it take place?",
+    "expected_answer": "The city's fiesta (also called Semana Grande), with music, street theatre and fireworks. It starts on the first Saturday after August 15 and lasts 9 days.",
+    "city": "Bilbao",
+    "section": "Do",
+    "category": "implied_city"
+  }
+]

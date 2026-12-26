@@ -1,0 +1,72 @@
+[
+  {
+    "question": "We land in Lisbon on a Sunday evening with an empty fridge. Will any shops be open?",
+    "expected_answer": "Most stores are closed on Sundays, and large grocery stores close at 13:00 from January to October, but many malls are open 7 days a week until 23:00 or later and smaller groceries can stay open all day.",
+    "city": "Lisbon",
+    "section": "Buy",
+    "category": "vague"
+  },
+  {
+    "question": "I get hungry early. When do people have dinner in Pamplona?",
+    "expected_answer": "Dinner is served from 21:00, and outside San Fermín many eateries close at 15:30.",
+    "city": "Pamplona",
+    "section": "Eat",
+    "category": "vague"
+  },
+  {
+    "question": "We don't speak German. Can we still go and see a film in Munich?",
+    "expected_answer": "Yes. Foreign films are normally dubbed into German, but the \"Cinema\" theatre by Stiglmaierplatz shows all films in their original language; OmeU means original with English subtitles.",
+    "city": "Munich",
+    "section": "Do",
+    "category": "vague"
+  },
+  {
+    "question": "I've got a real sweet tooth. Where should I go for something chocolatey in Dublin?",
+    "expected_answer": "Butlers Chocolate Café, a chain of chocolate-themed cafés; the original is at 24 Wicklow Street.",
+    "city": "Dublin",
+    "section": "Eat",
+    "category": "vague"
+  },
+  {
+    "question": "We're taking the train from Milan to Zurich. I'd like a real Swiss watch that doesn't cost a fortune. What should I look for there?",
+    "expected_answer": "Swatch is possibly the best bet for a cheap Swiss watch, at about Fr. 40-100.",
+    "city": "Zurich",
+    "section": "Buy",
+    "category": "multi_city"
+  },
+  {
+    "question": "I'm leaving Chisinau for Sofia in January. Can I go skiing there for a day without a car?",
+    "expected_answer": "Yes, on Vitosha mountain, just south of the city: take bus 63 or 66.",
+    "city": "Sofia",
+    "section": "Do",
+    "category": "multi_city"
+  },
+  {
+    "question": "Our flight from Copenhagen lands in Milan. Is there a lake we can visit from there by train?",
+    "expected_answer": "Lake Como: Como is 40 minutes by train from Milano Centrale, or 50 minutes from Cadorna.",
+    "city": "Milan",
+    "section": "Go next",
+    "category": "multi_city"
+  },
+  {
+    "question": "What is Bakken and how is it different from Tivoli?",
+    "expected_answer": "An amusement park, the oldest in the world, in a beech forest near Klampenborg, north of the city. It is much less touristy than Tivoli, which is in the city centre.",
+    "city": "Copenhagen",
+    "section": "Do",
+    "category": "implied_city"
+  },
+  {
+    "question": "What can I see at the Kiosko del Arenal?",
+    "expected_answer": "Open-air concerts in summer.",
+    "city": "Bilbao",
+    "section": "Do",
+    "category": "implied_city"
+  },
+  {
+    "question": "Is Ghidighici a good place to relax by the water?",
+    "expected_answer": "Yes: it's a lake with many resorts and recreation facilities along its shores, popular with locals.",
+    "city": "Chisinau",
+    "section": "Go next",
+    "category": "implied_city"
+  }
+]

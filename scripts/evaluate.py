@@ -72,6 +72,8 @@ EVAL_SETS = {
     "hard": ["data/hard_questions.json"],
     "exact": ["data/exact_name_questions.json"],   # rare names/codes: where keyword search should help
     "eval": ["data/sample_questions.json", "data/sample_questions_claude.json"],
+    "vague_dev": ["data/vague_dev.json"],     # loose wording, two cities, city only implied: for query rewriting
+    "vague_test": ["data/vague_test.json"],   # same mix, held back for the final check: don't tune on it
 }
 EVAL_SET = "hard"                    # name of the set in file names and results (set by --eval-set)
 DATA_FILES = EVAL_SETS[EVAL_SET]
