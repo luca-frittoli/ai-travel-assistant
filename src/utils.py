@@ -45,6 +45,31 @@ def detect_city(text: str) -> str | None:
     return cities[0] if len(cities) == 1 else None
 
 
+# Words that can surround the city in a reply to ASK_CITY ("I'm in Lisbon", "Sorry, I meant Milan").
+FILLER = {
+  "i", "m", "am", "im", "in", "at", "it", "s", "is", "its", "the", "city", "of",
+  "visiting", "going", "to", "sorry", "meant", "mean", "please",
+}
+
+
+def city_reply(text: str) -> str | None:
+    """The city, if the text is only a city ("Copenhagen", "I'm in Lisbon"), else None.
+
+    Used for replies to ASK_CITY. "Hotels in Lisbon" is None: it's a new question.
+    """
+    city = detect_city(text)
+    if city is None:
+        return None
+
+    text = text.lower()
+    pattern = _CITY_PATTERNS[city]
+    remain = pattern.sub(" ", text)
+    remain_words = set(tokenize(remain))
+    if remain_words.issubset(FILLER):
+        return city
+    return None
+
+
 # Wording that only makes sense if you know where the user is. Plain "the city" is
 # left out on purpose: "the A3247 bus to the city" is answerable (A3247 means Bilbao).
 _PLACE_DEPENDENT = re.compile(r"\b(?:here|in town|around town|the airport|the (?:city )?cent(?:re|er))\b")

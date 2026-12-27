@@ -1,5 +1,5 @@
 import pytest
-from src.utils import detect_city, needs_city
+from src.utils import city_reply, detect_city, needs_city
 
 @pytest.mark.parametrize("text, expected", [
     ("How do I get from the airport to Lisboa?", "Lisbon"),
@@ -38,3 +38,19 @@ def test_needs_city_when_the_place_depends_on_where_you_are(question):
 ])
 def test_no_city_needed(question):
     assert not needs_city(question)
+
+
+@pytest.mark.parametrize("text, city", [
+    ("Copenhagen", "Copenhagen"),
+    ("copenhagen?", "Copenhagen"),
+    ("I'm in København!", "Copenhagen"),
+    ("Monaco di Baviera", "Munich"),
+    ("Hotels in Lisbon", None),            # a new question that names a city
+    ("Lisbon hotels", None),               # starts with a city, but it's a new question
+    ("Where can I eat in Lisbon?", None),
+    ("Lisbon or Milan", None),             # two cities
+    ("Paris", None),                       # no guide for it
+    ("", None),
+])
+def test_city_reply(text, city):
+    assert city_reply(text) == city
