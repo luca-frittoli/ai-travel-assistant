@@ -54,7 +54,7 @@ python -m scripts.evaluate --systems hybrid_city_detect --rewrite               
 python -m scripts.evaluate --systems hybrid_city_detect --rewrite --retrieval-only   # hit rate only, no judge
 ```
 
-In code, build it with `HybridRetriever(..., k_rrf=10)` and `RAGPipeline(..., detect_city_flag=True, ask_city_flag=True, rewriter=QueryRewriter(caller))`: these options are off (or `k_rrf=60`) unless you pass them.
+In code, build it with `load_default_pipeline()` from [`src/default_system.py`](src/default_system.py). If you build `HybridRetriever` and `RAGPipeline` by hand, these options are off (or `k_rrf=60`) unless you pass them.
 
 With these settings, the right guide section is in the top 3 chunks for 113 of the 121 answerable evaluation questions.
 
