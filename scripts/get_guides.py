@@ -1,4 +1,6 @@
 import json
+from pathlib import Path
+
 import requests
 from src.config import CITIES
 
@@ -15,6 +17,7 @@ params = {
 out_path = "guides/"
 
 if __name__ == '__main__':
+    Path(out_path).mkdir(exist_ok=True)
     for city in CITIES:
         print(f"Getting {city} guide...")
         tmp_params = params.copy()

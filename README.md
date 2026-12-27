@@ -22,13 +22,15 @@
 | 5 | Grounded generation with citations | ✅ |
 | 6 | Automated evaluation (LLM-as-judge) | ✅ |
 | 7 | Improvements (hybrid search, reranking, city detection, query rewriting) | ✅ |
-| 8 | Simple UI and rebuild with a RAG framework | ⏳ next |
+| 8a | Simple UI (Streamlit chat page) | ✅ |
+| 8b | Rebuild with a RAG framework (LlamaIndex) | ⏳ next |
 
 The full roadmap is in [`docs/project_guide.md`](docs/project_guide.md).
 
 ## Project structure
 
 ```
+app.py     chat page (Streamlit)
 data/      downloaded guides, chunks and evaluation set
 docs/      project guide and notes
 scripts/   runnable pipeline steps
@@ -98,6 +100,25 @@ python -m scripts.evaluate --judge-model qwen2.5:14b
 ```
 
 Smaller judges make more mistakes, so check the `judge_agreement` number the evaluation prints: it compares the judge's verdicts with hand-graded ones in `data/hand_labels.json`. Don't use the generator model as its own judge: it grades its own answers too generously.
+
+### Try it
+
+Build the index once. This downloads the guides, splits them into chunks and embeds them:
+
+```bash
+python -m scripts.get_guides
+python -m scripts.chunk_guides
+python -m scripts.chunk_guides_fixed
+python -m scripts.embedding
+```
+
+Then, with Ollama running, start the chat page:
+
+```bash
+streamlit run app.py
+```
+
+It opens in your browser and is only reachable from your computer. Name a city in your question, or pick one in the menu. If the question needs a city and there is none, the page asks which one. Under each answer you can see the guide sections it searched, with links.
 
 ## License
 
