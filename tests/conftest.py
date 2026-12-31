@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from llama_index.core.embeddings import BaseEmbedding
 
 import src.DenseRetriever as dense_retriever_module
 import src.LLMCaller as llm_caller_module
@@ -37,6 +38,24 @@ class FakeEmbedding:
 def fake_embedding(monkeypatch):
     monkeypatch.setattr(dense_retriever_module, "TextEmbedding", FakeEmbedding)
     return FakeEmbedding
+
+
+class FakeLlamaIndexEmbedding(BaseEmbedding):
+    """FakeEmbedding behind LlamaIndex's interface."""
+
+    def _get_text_embedding(self, text):
+        return next(FakeEmbedding().embed([text])).tolist()
+
+    def _get_query_embedding(self, query):
+        return self._get_text_embedding(query)
+
+    async def _aget_query_embedding(self, query):
+        return self._get_text_embedding(query)
+
+
+@pytest.fixture
+def llamaindex_embedding():
+    return FakeLlamaIndexEmbedding()
 
 
 @pytest.fixture

@@ -1,4 +1,8 @@
 fastembed
+llama-index-core
+llama-index-embeddings-fastembed
+llama-index-llms-ollama
+llama-index-retrievers-bm25
 ollama
 python-dotenv
 rank_bm25
