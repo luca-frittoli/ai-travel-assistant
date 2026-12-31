@@ -10,6 +10,7 @@ Run (needs Ollama):
     python -m scripts.evaluate --systems hybrid hybrid_city_detect  # only some systems (see SYSTEM_NAMES)
     python -m scripts.evaluate --retrieval-only --k-rrf 60 --tag krrf60  # a tuning experiment
     python -m scripts.evaluate --retrieval-only --systems hybrid_city_detect --rewrite  # query rewriting (needs Ollama)
+    python -m scripts.evaluate --retrieval-only --systems llamaindex_city_detect  # the LlamaIndex version
     python -m scripts.evaluate --retrieval-only --systems hybrid hybrid_rerank --rerank-model Xenova/ms-marco-MiniLM-L-6-v2
 
 Design notes:
@@ -38,6 +39,10 @@ Design notes:
   that tuning changes (BM25 k1/b/epsilon, hybrid n_candidates/k_rrf), so runs can be
   told apart. Runs before Stage 7 hybrid search were named rag_sections_max_len*
   (= dense) or rag_hybrid* (= dense, before the chunking rename).
+- llamaindex_city_detect (Stage 8b) searches with LlamaIndex's parts. It only runs when asked
+  for with --systems, and needs its own index (python -m scripts.build_llamaindex). The
+  --k-rrf, --bm25-* and --drop-question-words options don't apply to it. Records log
+  "fusion" and the LlamaIndex versions.
 - A full run (LLM + judge) takes ~20 min per system: pick a few with --systems.
 - Tuning options (--k-rrf, --bm25-weight, --bm25-epsilon, --[no-]drop-question-words) are
   logged with each record. Their defaults are the Stage 7 choice (k_rrf 10, question
@@ -61,6 +66,7 @@ import argparse
 import inspect
 import json
 from datetime import datetime
+from importlib.metadata import version
 from pathlib import Path
 
 from src.BM25Retriever import QUESTION_WORDS, BM25Retriever
@@ -96,6 +102,7 @@ CHUNKING = "sections_max_len"
 RETRIEVERS = ("dense", "bm25", "hybrid", "hybrid_rerank")
 CITY_MODES = ("", "_city_oracle", "_city_detect")   # no filter, labelled city, detected city
 SYSTEM_NAMES = [f"{retriever}{mode}" for retriever in RETRIEVERS for mode in CITY_MODES]
+LLAMAINDEX_SYSTEMS = ["llamaindex_city_detect"]   # Stage 8b: only run when asked for with --systems
 
 
 # --------------------------------------------------------------------------- systems
@@ -200,6 +207,11 @@ def retriever_config(kind: str, retriever) -> dict:
                 "reranker": retriever.reranker.model_name, "rerank_candidates": retriever.n_candidates,
                 "rerank_fuse": retriever.fuse, "rerank_k_rrf": retriever.k_rrf,
                 "rerank_weight": retriever.rerank_weight}
+    if kind == "llamaindex":
+        fusion = f"rrf_k{retriever.k_rrf}" if isinstance(retriever, HybridRetriever) else "builtin"
+        return {"retriever": kind, "chunking": CHUNKING, "embedding": DEFAULT_EMBEDDING, "fusion": fusion,
+                "versions": {package: version(package)
+                             for package in ("llama-index-core", "llama-index-retrievers-bm25")}}
     config = {"retriever": kind, "chunking": CHUNKING,
               "embedding": DEFAULT_EMBEDDING if kind in ("dense", "hybrid") else None}
     bm25 = {"bm25": retriever, "hybrid": getattr(retriever, "bm25", None)}.get(kind)
@@ -369,8 +381,10 @@ def main() -> None:
     parser.add_argument("--eval-set", choices=EVAL_SETS, default=EVAL_SET,
                         help=f"question set to use (default {EVAL_SET})")
     parser.add_argument("--limit", type=int, help="only use the first N questions of each file")
-    parser.add_argument("--systems", nargs="+", choices=SYSTEM_NAMES, default=SYSTEM_NAMES, metavar="SYSTEM",
-                        help=f"systems to run (default: all): {', '.join(SYSTEM_NAMES)}")
+    parser.add_argument("--systems", nargs="+", choices=SYSTEM_NAMES + LLAMAINDEX_SYSTEMS, default=SYSTEM_NAMES,
+                        metavar="SYSTEM",
+                        help=f"systems to run (default: all): {', '.join(SYSTEM_NAMES)}; "
+                             f"only when asked for: {', '.join(LLAMAINDEX_SYSTEMS)}")
     parser.add_argument("--retrieval-only", action="store_true", help="only evaluate the retrieval of chunks")
     tuning = parser.add_argument_group("tuning (logged with each record)")
     tuning.add_argument("--k-rrf", type=int, default=10, help="hybrid: RRF constant (default 10)")
@@ -421,6 +435,9 @@ def main() -> None:
                                                          n_candidates=args.rerank_candidates,
                                                          fuse=args.rerank_fuse, k_rrf=args.rerank_k_rrf,
                                                          rerank_weight=args.rerank_weight)
+    if any(name in LLAMAINDEX_SYSTEMS for name in args.systems):   # import LlamaIndex only if needed
+        from src.llamaindex_version.system import load_llamaindex_retriever
+        retrievers["llamaindex"] = load_llamaindex_retriever(indexes_path=str(INDEXES / CHUNKING))
 
     k = max(HIT_AT) if args.retrieval_only else K   # retrieval-only fetches more to measure hit@10
     # name -> (pipeline, city_oracle, retriever kind)

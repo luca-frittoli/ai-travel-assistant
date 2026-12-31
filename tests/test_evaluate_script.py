@@ -5,7 +5,7 @@ import pytest
 
 from scripts.evaluate import (
     attach_rewrites, EVAL_SET, generate, hit_rates_at, hit_rates_by_category, judged_path,
-    load_eval_set, main, reference_answer, retrieval_records, retriever_config, rewrite_config,
+    LLAMAINDEX_SYSTEMS, load_eval_set, main, reference_answer, retrieval_records, retriever_config, rewrite_config,
     run_stem, summarize_split, SYSTEM_NAMES,
 )
 from src.BM25Retriever import BM25Retriever
@@ -85,6 +85,10 @@ class TestSystems:
             "hybrid_rerank", "hybrid_rerank_city_oracle", "hybrid_rerank_city_detect",
         ]
 
+    def test_llamaindex_is_opt_in(self):
+        assert LLAMAINDEX_SYSTEMS == ["llamaindex_city_detect"]
+        assert "llamaindex_city_detect" not in SYSTEM_NAMES
+
 
 class TestRetrieverConfig:
     CHUNKS = [{"id": f"Lisbon-00{i}", "city": "Lisbon", "sections": ["See"], "text": f"word{i} metro"}
@@ -126,6 +130,17 @@ class TestRetrieverConfig:
         assert (config["n_candidates"], config["k_rrf"]) == (15, 10)   # the hybrid's, per retriever
         assert config["reranker"] == "some/cross-encoder"
         assert config["rerank_candidates"] == 30                       # chunks the reranker scores
+
+    def test_llamaindex_logs_versions_and_fusion(self):
+        config = retriever_config("llamaindex", object())
+        assert config["retriever"] == "llamaindex"
+        assert config["embedding"] == DEFAULT_EMBEDDING
+        assert config["fusion"] == "builtin"
+        assert set(config["versions"]) == {"llama-index-core", "llama-index-retrievers-bm25"}
+
+    def test_llamaindex_with_the_projects_fusion(self):
+        config = retriever_config("llamaindex", HybridRetriever(object(), object(), k_rrf=10))
+        assert config["fusion"] == "rrf_k10"
 
     def test_other_retrievers_log_no_reranker(self):
         config = retriever_config("hybrid", HybridRetriever(object(), BM25Retriever(self.CHUNKS)))
