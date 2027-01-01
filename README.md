@@ -23,7 +23,7 @@
 | 6 | Automated evaluation (LLM-as-judge) | ✅ |
 | 7 | Improvements (hybrid search, reranking, city detection, query rewriting) | ✅ |
 | 8a | Simple UI (Streamlit chat page) | ✅ |
-| 8b | Rebuild with a RAG framework (LlamaIndex) | ⏳ next |
+| 8b | Rebuild with a RAG framework (LlamaIndex) | ✅ (write-up to come) |
 
 The full roadmap is in [`docs/project_guide.md`](docs/project_guide.md).
 
@@ -119,6 +119,27 @@ streamlit run app.py
 ```
 
 It opens in your browser and is only reachable from your computer. Name a city in your question, or pick one in the menu. If the question needs a city and there is none, the page asks which one. Under each answer you can see the guide sections it searched, with links.
+
+### The LlamaIndex version
+
+Stage 8b rebuilds the same system with LlamaIndex parts, in `src/llamaindex_version/`. It's optional, and needs its own index:
+
+```bash
+python -m scripts.build_llamaindex
+ASSISTANT_VERSION=llamaindex streamlit run app.py
+```
+
+Compared with the default system:
+
+| | Default | LlamaIndex |
+|---|---|---|
+| Right section in the top 3 (121 questions) | 113 | 113 |
+| Answers graded correct, blind (12 questions) | 8 | 8 |
+| Start-up, including the first search | 0.97 s | 4.57 s |
+| Search per question, without query rewriting | 6.4 ms | 9.2 ms |
+| Non-blank lines of code | 243 | 190 |
+
+Twelve questions are too few to show a small difference in the answers. `python -m scripts.compare_versions speed` repeats the timings.
 
 ## License
 
