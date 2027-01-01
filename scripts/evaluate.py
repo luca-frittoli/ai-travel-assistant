@@ -443,10 +443,18 @@ def main() -> None:
     # name -> (pipeline, city_oracle, retriever kind)
     systems = {}
     for kind, retriever in retrievers.items():
+        if kind == "llamaindex":
+            from src.llamaindex_version.llm import LlamaIndexCaller, LlamaIndexRewriter
+            kind_caller = LlamaIndexCaller()
+            rewriter = LlamaIndexRewriter() if args.rewrite else None
+        else:
+            kind_caller = caller
+            rewriter = QueryRewriter(caller) if args.rewrite else None
+
         rules = RULE_VERSIONS[args.rules]
-        plain = RAGPipeline(retriever=retriever, caller=caller, k=k, **rules)
-        detect = RAGPipeline(retriever=retriever, caller=caller, k=k, detect_city_flag=True, ask_city_flag=True,
-                             rewriter=QueryRewriter(caller) if args.rewrite else None, **rules)
+        plain = RAGPipeline(retriever=retriever, caller=kind_caller, k=k, **rules)
+        detect = RAGPipeline(retriever=retriever, caller=kind_caller, k=k, detect_city_flag=True, ask_city_flag=True,
+                             rewriter=rewriter, **rules)
         systems[kind] = (plain, False, kind)
         systems[f"{kind}_city_oracle"] = (plain, True, kind)
         systems[f"{kind}_city_detect"] = (detect, False, kind)
