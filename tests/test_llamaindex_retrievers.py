@@ -41,17 +41,3 @@ def test_bm25_returns_nothing_when_no_word_matches(chunks):
     # even from other cities. Those must be dropped.
     bm25 = LlamaIndexBM25([chunk_to_node(c) for c in chunks])
     assert bm25.search("txupinazo", k=3, city="Lisbon") == []
-
-
-def test_builtin_fusion_uses_k_60(tmp_path, chunks, llamaindex_embedding):
-    # LlamaIndex's RRF constant is fixed at 60 and its ranks start at 0, so a chunk that is
-    # first in both lists scores 1/60 + 1/60. Temporary: replaced by HybridRetriever (k_rrf=10).
-    from src.llamaindex_version.retrievers import LlamaIndexFusion
-
-    dense = LlamaIndexDense(build_index(chunks, llamaindex_embedding, str(tmp_path)))
-    bm25 = LlamaIndexBM25([chunk_to_node(c) for c in chunks])
-    results = LlamaIndexFusion(dense, bm25).search("beer halls", k=1)
-    assert len(results) == 1
-    score, chunk = results[0]
-    assert chunk == chunks[2]
-    assert score == pytest.approx(2 / 60)

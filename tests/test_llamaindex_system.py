@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+from src.HybridRetriever import HybridRetriever
 import src.llamaindex_version.system as system
 from src.llamaindex_version.index import build_index
 
@@ -24,3 +25,9 @@ def test_retriever_searches_the_saved_index(paths, chunks):
 def test_missing_index_raises_file_not_found(paths):
     with pytest.raises(FileNotFoundError):
         system.load_llamaindex_retriever(**{**paths, "llamaindex_path": "nothing"})
+
+def test_load_hybrid_retriever_has_the_correct_form(paths):
+    hybrid_retriever = system.load_llamaindex_retriever(**paths)
+    assert isinstance(hybrid_retriever, HybridRetriever)
+    assert hybrid_retriever.k_rrf == 10
+    assert hybrid_retriever.n_candidates == 20
