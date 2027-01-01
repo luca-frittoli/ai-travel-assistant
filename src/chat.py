@@ -65,5 +65,9 @@ def error_message(error: Exception) -> str | None:
             "python -m scripts.chunk_guides_fixed\n"
             "python -m scripts.embedding\n"
             "```\n"
+            "The LlamaIndex version also needs its own index:\n"
+            "```\n"
+            "python -m scripts.build_llamaindex\n"
+            "```\n"
         )
     return None

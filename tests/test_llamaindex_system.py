@@ -3,9 +3,11 @@ import json
 
 import pytest
 
+from src.config import DEFAULT_LLM, EXCERPT_IDS, QUESTION_RULES
 from src.HybridRetriever import HybridRetriever
 import src.llamaindex_version.system as system
 from src.llamaindex_version.index import build_index
+from src.llamaindex_version.llm import LlamaIndexCaller, LlamaIndexRewriter
 
 
 @pytest.fixture
@@ -31,3 +33,15 @@ def test_load_hybrid_retriever_has_the_correct_form(paths):
     assert isinstance(hybrid_retriever, HybridRetriever)
     assert hybrid_retriever.k_rrf == 10
     assert hybrid_retriever.n_candidates == 20
+
+
+def test_pipeline_uses_the_default_systems_settings(paths):
+    pipeline = system.load_llamaindex_pipeline(**paths)
+    assert pipeline.k == 3
+    assert pipeline.detect_city_flag and pipeline.ask_city_flag
+    assert pipeline.question_rules == QUESTION_RULES
+    assert pipeline.excerpt_ids == EXCERPT_IDS
+    assert isinstance(pipeline.retriever, HybridRetriever)
+    assert isinstance(pipeline.caller, LlamaIndexCaller)
+    assert isinstance(pipeline.rewriter, LlamaIndexRewriter)
+    assert pipeline.caller.model_name == pipeline.rewriter.model_name == DEFAULT_LLM

@@ -55,6 +55,7 @@ def test_error_messages_say_what_to_do():
     assert "ollama serve" in error_message(ConnectionError("no"))
     assert "ollama pull llama3.2" in error_message(ollama.ResponseError("model not found", 404))
     assert "python -m scripts.embedding" in error_message(FileNotFoundError("chunks.json"))
+    assert "python -m scripts.build_llamaindex" in error_message(FileNotFoundError("docstore.json"))
 
 
 def test_unknown_errors_are_not_hidden():

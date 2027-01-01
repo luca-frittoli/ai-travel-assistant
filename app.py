@@ -1,7 +1,8 @@
-"""Stage 8a: chat page for the default system.
+"""Stage 8: chat page for the default system, or its LlamaIndex version.
 
 Run (needs Ollama and the index):
     streamlit run app.py
+    ASSISTANT_VERSION=llamaindex streamlit run app.py   # needs scripts.build_llamaindex too
 
 Streamlit reruns this whole file on every click or message. Whatever must survive a rerun
 is in st.session_state:
@@ -14,16 +15,22 @@ is in st.session_state:
 
 The logic is in src/chat.py; this file only draws the page and keeps its state.
 """
+import os
+
 import streamlit as st
 
 from src.chat import error_message, next_turn, plain_dollars, sources
 from src.config import ASK_CITY, CITIES
 
 DETECT = "Detect"
+VERSIONS = ("default", "llamaindex")   # choices for ASSISTANT_VERSION
 
 
 @st.cache_resource(show_spinner="Loading the guides...")
-def load_pipeline():
+def load_pipeline(version: str):
+    if version == "llamaindex":   # LlamaIndex is only imported when it's chosen
+        from src.llamaindex_version.system import load_llamaindex_pipeline
+        return load_llamaindex_pipeline()
     from src.default_system import load_default_pipeline
     return load_default_pipeline()
 
@@ -80,8 +87,12 @@ st.caption("Answers come only from the Wikivoyage guides for " + ", ".join(CITIE
 st.selectbox("City", [DETECT, *CITIES], key="city",
              help="Used when your question doesn't name a city.")
 
+version = os.environ.get("ASSISTANT_VERSION", "default")
+if version not in VERSIONS:
+    st.error(f"Unknown ASSISTANT_VERSION `{version}`. Use " + " or ".join(f"`{v}`" for v in VERSIONS) + ".")
+    st.stop()
 try:
-    pipeline = load_pipeline()
+    pipeline = load_pipeline(version)
 except Exception as error:
     advice = error_message(error)
     if advice is None:

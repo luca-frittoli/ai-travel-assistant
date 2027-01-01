@@ -6,6 +6,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 import src.default_system as default_system
+import src.llamaindex_version.system as llamaindex_system
 from src.config import ASK_CITY
 from src.pipeline import RAGResult
 
@@ -32,6 +33,7 @@ class FakePipeline:
 @pytest.fixture
 def pipeline(monkeypatch):
     fake = FakePipeline()
+    monkeypatch.delenv("ASSISTANT_VERSION", raising=False)
     monkeypatch.setattr(default_system, "load_default_pipeline", lambda: fake)
     st.cache_resource.clear()
     yield fake
@@ -111,3 +113,26 @@ def test_missing_index_says_how_to_build_it(pipeline, monkeypatch):
     at = open_page()
     assert not at.exception
     assert "python -m scripts.embedding" in page_text(at)
+
+
+@pytest.mark.parametrize("version, expected", [(None, "default"), ("default", "default"), ("llamaindex", "llamaindex")])
+def test_assistant_version_chooses_the_pipeline(pipeline, monkeypatch, version, expected):
+    loaded = []
+    monkeypatch.setattr(default_system, "load_default_pipeline", lambda: loaded.append("default") or pipeline)
+    monkeypatch.setattr(llamaindex_system, "load_llamaindex_pipeline",
+                        lambda: loaded.append("llamaindex") or pipeline, raising=False)
+    if version is not None:
+        monkeypatch.setenv("ASSISTANT_VERSION", version)
+    at = ask(open_page(), "Beer in Copenhagen?")
+    assert not at.exception
+    assert loaded == [expected]
+    assert "An answer." in page_text(at)
+
+
+def test_unknown_version_names_the_choices(pipeline, monkeypatch):
+    monkeypatch.setenv("ASSISTANT_VERSION", "lamaindex")
+    at = open_page()
+    assert not at.exception
+    assert len(at.error) == 1
+    assert all(f"`{name}`" in at.error[0].value for name in ("default", "llamaindex"))
+    assert len(at.chat_input) == 0   # nothing to ask until it's fixed
